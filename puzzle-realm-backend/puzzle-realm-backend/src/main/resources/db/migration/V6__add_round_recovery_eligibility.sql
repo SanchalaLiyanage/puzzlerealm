@@ -1,0 +1,2 @@
+ALTER TABLE game_rounds ADD COLUMN recovery_available BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE game_rounds ADD COLUMN recovery_consumed BOOLEAN NOT NULL DEFAULT FALSE;

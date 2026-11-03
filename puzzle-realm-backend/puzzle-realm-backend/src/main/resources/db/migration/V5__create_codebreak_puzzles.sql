@@ -1,0 +1,1 @@
+CREATE TABLE codebreak_puzzles (id UUID PRIMARY KEY, game_round_id UUID NOT NULL UNIQUE REFERENCES game_rounds(id), secret_code VARCHAR(10) NOT NULL, code_length INTEGER NOT NULL, created_at TIMESTAMP WITH TIME ZONE NOT NULL);

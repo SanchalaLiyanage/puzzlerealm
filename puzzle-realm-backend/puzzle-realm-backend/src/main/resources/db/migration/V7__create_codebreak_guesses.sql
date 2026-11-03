@@ -1,0 +1,2 @@
+CREATE TABLE codebreak_guesses (id UUID PRIMARY KEY, round_id UUID NOT NULL REFERENCES game_rounds(id), request_id UUID NOT NULL, guess_value VARCHAR(10) NOT NULL, exact_matches INTEGER NOT NULL, misplaced_matches INTEGER NOT NULL, attempt_number INTEGER NOT NULL, created_at TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT uk_codebreak_guesses_round_request UNIQUE(round_id,request_id), CONSTRAINT uk_codebreak_guesses_round_attempt UNIQUE(round_id,attempt_number));
+CREATE INDEX idx_codebreak_guesses_round ON codebreak_guesses(round_id);

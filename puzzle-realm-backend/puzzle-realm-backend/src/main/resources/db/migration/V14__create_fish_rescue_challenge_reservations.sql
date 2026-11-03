@@ -1,0 +1,4 @@
+CREATE TABLE fish_rescue_challenge_reservations (
+ id UUID PRIMARY KEY, game_session_id UUID NOT NULL REFERENCES game_sessions(id), source_round_id UUID NOT NULL REFERENCES game_rounds(id), player_id UUID NOT NULL REFERENCES player_profiles(id), status VARCHAR(20) NOT NULL CHECK (status IN ('RESERVED','COMPLETED','PROVIDER_FAILED')), reservation_token UUID NOT NULL UNIQUE, attempt_number INTEGER NOT NULL CHECK (attempt_number > 0), created_at TIMESTAMP WITH TIME ZONE NOT NULL, updated_at TIMESTAMP WITH TIME ZONE NOT NULL, lease_expires_at TIMESTAMP WITH TIME ZONE NOT NULL, completed_at TIMESTAMP WITH TIME ZONE, last_failure_code VARCHAR(64), CONSTRAINT uk_fish_rescue_reservation_source_round UNIQUE(source_round_id));
+CREATE INDEX idx_fish_rescue_reservation_status_lease ON fish_rescue_challenge_reservations(status,lease_expires_at);
+CREATE INDEX idx_fish_rescue_reservation_session ON fish_rescue_challenge_reservations(game_session_id);
