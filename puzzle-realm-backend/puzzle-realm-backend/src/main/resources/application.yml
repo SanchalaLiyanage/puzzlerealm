@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: puzzle-realm-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/puzzlerealm}
+    username: ${DATABASE_USERNAME:puzzlerealm}
+    password: ${DATABASE_PASSWORD:puzzlerealm}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  servlet:
+    session:
+      timeout: ${SESSION_TIMEOUT:PT30M}
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
+  error:
+    include-message: never
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+app:
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  security:
+    session-cookie-secure: ${SESSION_COOKIE_SECURE:false}
+    rate-limit:
+      authentication-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:10}
+      mutation-per-minute: ${MUTATION_RATE_LIMIT_PER_MINUTE:60}
+  game:
+    round-duration: PT2M
+  fish-game:
+    api:
+      url: ${FISH_GAME_API_URL:https://marcconrad.com/uob/fish/api.php}
+      connect-timeout: PT3S
+      read-timeout: PT5S
+      max-retry-attempts: ${FISH_GAME_API_MAX_RETRY_ATTEMPTS:2}
+      retry-backoff: ${FISH_GAME_API_RETRY_BACKOFF:PT0.2S}
+      circuit-breaker-failure-threshold: ${FISH_GAME_API_CIRCUIT_BREAKER_FAILURE_THRESHOLD:5}
+      circuit-breaker-reset-duration: ${FISH_GAME_API_CIRCUIT_BREAKER_RESET_DURATION:PT30S}
+  fish-rescue:
+    reward:
+      easy: PT60S
+      medium: PT45S
+      hard: PT30S
+      maximum: PT5M

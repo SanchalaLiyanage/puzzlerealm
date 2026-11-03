@@ -1,0 +1,15 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/puzzlerealm}
+    username: ${DATABASE_USERNAME:puzzlerealm}
+    password: ${DATABASE_PASSWORD:puzzlerealm}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+logging:
+  level:
+    com.puzzlerealm.backend: INFO

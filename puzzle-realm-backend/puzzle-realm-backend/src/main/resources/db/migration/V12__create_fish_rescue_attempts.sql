@@ -1,0 +1,1 @@
+CREATE TABLE fish_rescue_attempts (id UUID PRIMARY KEY, challenge_id UUID NOT NULL REFERENCES fish_rescue_challenges(id), request_id UUID NOT NULL, submitted_fish_count INTEGER NOT NULL CHECK (submitted_fish_count >= 0), correct BOOLEAN NOT NULL, created_at TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT uk_fish_rescue_attempt_request UNIQUE(challenge_id,request_id));
