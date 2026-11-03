@@ -1,0 +1,2 @@
+ALTER TABLE game_rounds ALTER COLUMN started_at DROP NOT NULL;
+ALTER TABLE game_rounds ALTER COLUMN deadline_at DROP NOT NULL;

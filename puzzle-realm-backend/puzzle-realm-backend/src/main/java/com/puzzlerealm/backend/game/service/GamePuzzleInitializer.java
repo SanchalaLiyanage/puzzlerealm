@@ -1,0 +1,1 @@
+package com.puzzlerealm.backend.game.service;import com.puzzlerealm.backend.game.domain.*;import com.puzzlerealm.backend.game.entity.GameRound;public interface GamePuzzleInitializer{GameType supportedGameType();void initializePuzzle(GameRound round,Difficulty difficulty);}
