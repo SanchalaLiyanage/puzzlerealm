@@ -11,6 +11,6 @@ public class GameSessionController implements GameSessionApi {
     public GameSessionResponse active() { return service.active(); }
     public GameSessionResponse get(UUID sessionId) { return service.get(sessionId); }
     public GameRoundResponse currentRound(UUID sessionId) { return service.currentRound(sessionId); }
-    public TimeoutResponse timeout(UUID sessionId) { var player=profiles.findByUserId(current.userId()).orElseThrow(()->new ResourceNotFoundException("Player profile was not found")).getId(); var round=failures.expire(sessionId, player); var session=sessions.findByIdAndPlayerId(sessionId, player).orElseThrow(); return new TimeoutResponse(session.getStatus(),round.getStatus(),session.getRemainingLives(),round.getDeadlineAt(),clock.instant(),false); }
+    public TimeoutResponse timeout(UUID sessionId) { var player=profiles.findByUserId(current.userId()).orElseThrow(()->new ResourceNotFoundException("Player profile was not found")).getId(); var round=failures.expire(sessionId, player); var session=sessions.findByIdAndPlayerId(sessionId, player).orElseThrow(); return new TimeoutResponse(session.getStatus(),round.getStatus(),session.getRemainingLives(),round.getDeadlineAt(),clock.instant(),session.getStatus()==com.puzzlerealm.backend.game.domain.GameSessionStatus.RECOVERY_PENDING&&round.isRecoveryAvailable()); }
     public void abandon(UUID sessionId) { service.abandon(sessionId); }
 }

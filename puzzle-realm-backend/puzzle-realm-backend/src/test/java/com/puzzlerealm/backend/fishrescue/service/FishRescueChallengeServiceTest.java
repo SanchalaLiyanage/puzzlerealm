@@ -50,7 +50,7 @@ class FishRescueChallengeServiceTest {
     private final FishRescueReservationService reservations = mock(FishRescueReservationService.class);
     private final FishRescueChallengeFinalizationService finalization = mock(FishRescueChallengeFinalizationService.class);
     private final GameSessionRepository sessions = mock(GameSessionRepository.class);
-    private final RecoveryRewardProperties rewards = new RecoveryRewardProperties(null, null, null, null);
+    private final RecoveryRewardProperties rewards = new RecoveryRewardProperties(null, null, null, null, null);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final DomainEventOutboxService outbox = mock(DomainEventOutboxService.class);
     private final FishRescueChallengeService service = new FishRescueChallengeService(challenges, attempts, profiles, current,

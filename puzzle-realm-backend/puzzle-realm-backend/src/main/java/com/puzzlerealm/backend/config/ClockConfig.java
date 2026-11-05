@@ -10,7 +10,7 @@ import java.util.random.RandomGenerator;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration @EnableScheduling
-@EnableConfigurationProperties({FishGameApiProperties.class, RecoveryRewardProperties.class})
+@EnableConfigurationProperties({FishGameApiProperties.class, RecoveryRewardProperties.class, com.puzzlerealm.backend.wordscramble.config.WordScrambleProperties.class})
 public class ClockConfig {
     @Bean
     Clock clock() { return Clock.systemUTC(); }

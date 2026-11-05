@@ -61,3 +61,22 @@ app:
       medium: PT45S
       hard: PT30S
       maximum: PT5M
+      # Guesses restored when a round ended because attempts ran out.
+      bonus-attempts: 2
+  # Word Scramble rules (proposed defaults; word length decides which dictionary words a difficulty uses).
+  word-scramble:
+    easy:
+      min-length: 3
+      max-length: 4
+      max-attempts: 5
+      duration: PT120S
+    medium:
+      min-length: 5
+      max-length: 6
+      max-attempts: 4
+      duration: PT90S
+    hard:
+      min-length: 7
+      max-length: 9
+      max-attempts: 3
+      duration: PT60S
