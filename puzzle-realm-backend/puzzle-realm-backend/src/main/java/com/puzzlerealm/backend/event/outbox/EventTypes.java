@@ -10,4 +10,9 @@ public final class EventTypes {
     public static final String ROUND_FAILED = "ROUND_FAILED";
     public static final String RECOVERY_OFFERED = "RECOVERY_OFFERED";
     public static final String RECOVERY_GRANTED = "RECOVERY_GRANTED";
+    public static final String OCEAN_QUEST_CHALLENGE_SOLVED = "OCEAN_QUEST_CHALLENGE_SOLVED";
+    public static final String OCEAN_QUEST_CHALLENGE_FAILED = "OCEAN_QUEST_CHALLENGE_FAILED";
+    public static final String OCEAN_QUEST_CHALLENGE_TIMED_OUT = "OCEAN_QUEST_CHALLENGE_TIMED_OUT";
+    public static final String OCEAN_QUEST_MISSION_COMPLETED = "OCEAN_QUEST_MISSION_COMPLETED";
+    public static final String OCEAN_QUEST_ACHIEVEMENT_UNLOCKED = "OCEAN_QUEST_ACHIEVEMENT_UNLOCKED";
 }

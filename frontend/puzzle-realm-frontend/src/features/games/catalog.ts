@@ -1,13 +1,13 @@
-import { CaseSensitive, Fish, KeyRound, type LucideIcon } from 'lucide-react'
+import { CaseSensitive, Fish, KeyRound, Waves, type LucideIcon } from 'lucide-react'
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard'
 
 export interface GameDefinition {
-  id: 'codebreak' | 'word-scramble' | 'fish-rescue'
+  id: 'codebreak' | 'word-scramble' | 'ocean-quest' | 'fish-rescue'
   /** Backend game type, present only for games that can be started from the lobby. */
   gameType?: 'CODEBREAK' | 'WORD_SCRAMBLE'
   name: string
-  kind: 'Primary game' | 'Recovery game'
+  kind: 'Primary game' | 'Mission game' | 'Recovery game'
   icon: LucideIcon
   summary: string
   howItWorks: string[]
@@ -54,6 +54,24 @@ export const games: GameDefinition[] = [
       { difficulty: 'Easy', detail: '3–4 letters · 5 attempts · 2:00' },
       { difficulty: 'Medium', detail: '5–6 letters · 4 attempts · 1:30' },
       { difficulty: 'Hard', detail: '7–9 letters · 3 attempts · 1:00' },
+    ],
+  },
+  {
+    id: 'ocean-quest',
+    name: 'Ocean Quest',
+    kind: 'Mission game',
+    icon: Waves,
+    summary: 'Count the fish in live pictures across three ever-deeper missions.',
+    howItWorks: [
+      'Pick a mission: Coral Frontier, Twilight Current or Abyssal Depths.',
+      'Each picture comes from the external Fish API; count the fish before the server clock runs out.',
+      'Clear a mission to unlock the next and climb the leaderboard.',
+    ],
+    accent: { text: 'text-cyan-300', border: 'border-cyan-400/40', glow: 'hover:shadow-[0_0_40px_rgba(34,211,238,0.2)]' },
+    rules: [
+      { difficulty: 'Easy', detail: '5 pictures · 3 tries · 0:45 each' },
+      { difficulty: 'Medium', detail: '7 pictures · 2 tries · 0:35 each' },
+      { difficulty: 'Hard', detail: '10 pictures · 1 try · 0:25 each' },
     ],
   },
   {

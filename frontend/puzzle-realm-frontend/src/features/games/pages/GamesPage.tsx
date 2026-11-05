@@ -5,16 +5,18 @@ import { buttonStyles } from '../../../components/ui/buttonStyles'
 import { PageIntro } from '../../../components/ui/PageIntro'
 import { games } from '../catalog'
 
+const destination = (id: string) => (id === 'fish-rescue' ? '/about' : id === 'ocean-quest' ? '/games/ocean-quest' : '/play')
+
 export function GamesPage() {
   return (
     <Container className="py-10 sm:py-14">
       <PageIntro
         eyebrow="Game library"
         title="Choose your challenge"
-        description="Two primary puzzle games and one recovery game. Learn the rules, then jump into the Game Hub."
+        description="Two puzzle games, the Ocean Quest missions and a recovery game. Learn the rules, then jump in."
       />
 
-      <div className="mt-12 grid gap-6 lg:grid-cols-3">
+      <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {games.map(({ id, name, kind, icon: Icon, summary, howItWorks, accent, rules }) => (
           <article
             key={id}
@@ -50,8 +52,8 @@ export function GamesPage() {
               </dl>
             )}
 
-            <Link to={id === 'fish-rescue' ? '/about' : '/play'} className={buttonStyles('outline', 'md', 'mt-8 w-fit')}>
-              {id === 'fish-rescue' ? 'See how recovery works' : 'Play now'} <ArrowRight className="size-4" aria-hidden="true" />
+            <Link to={destination(id)} className={buttonStyles('outline', 'md', 'mt-8 w-fit')}>
+              {id === 'fish-rescue' ? 'See how recovery works' : id === 'ocean-quest' ? 'Start diving' : 'Play now'} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </article>
         ))}

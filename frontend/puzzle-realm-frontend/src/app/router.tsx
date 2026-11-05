@@ -12,6 +12,8 @@ import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
 import { EventsPage } from '../features/events/pages/EventsPage'
 import { GameLobbyPage } from '../features/game-session/pages/GameLobbyPage'
 import { GamesPage } from '../features/games/pages/GamesPage'
+import { OceanQuestPage } from '../features/ocean-quest/pages/OceanQuestPage'
+import { OceanQuestRunPage } from '../features/ocean-quest/pages/OceanQuestRunPage'
 import { LandingPage } from '../features/landing/pages/LandingPage'
 import { LeaderboardPage } from '../features/leaderboard/pages/LeaderboardPage'
 import { WordScramblePage } from '../features/word-scramble/pages/WordScramblePage'
@@ -52,6 +54,8 @@ export const router = createBrowserRouter([
           { path: 'play', element: <GameLobbyPage /> },
           { path: 'play/codebreak/:sessionId', element: <CodebreakPage /> },
           { path: 'play/word-scramble/:sessionId', element: <WordScramblePage /> },
+          { path: 'games/ocean-quest', element: <OceanQuestPage /> },
+          { path: 'games/ocean-quest/run/:runId', element: <OceanQuestRunPage /> },
           { path: 'rewards', element: <RewardsPage /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'settings', element: <SettingsPage /> },

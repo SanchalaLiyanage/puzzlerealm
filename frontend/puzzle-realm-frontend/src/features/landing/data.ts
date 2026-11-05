@@ -38,14 +38,14 @@ export const showcaseGames: GameShowcaseItem[] = [
     to: '/play',
   },
   {
-    id: 'fish-rescue',
-    title: 'FISH RESCUE',
-    description: 'Out of time? Play the recovery game to earn extra time.',
+    id: 'ocean-quest',
+    title: 'OCEAN QUEST',
+    description: 'Dive through fish-counting missions and climb the leaderboard.',
     art: fishArt,
     artAlt: 'A clownfish swimming above coral',
     frameClass: 'border-cyan-400/60 bg-linear-to-br from-[#0a4a5c] to-[#06202c] shadow-[0_0_30px_rgba(34,211,238,0.2)]',
     accentClass: 'bg-cyan-300',
-    to: '/play',
+    to: '/games/ocean-quest',
   },
 ]
 
