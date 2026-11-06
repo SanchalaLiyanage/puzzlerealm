@@ -15,4 +15,8 @@ public final class EventTypes {
     public static final String OCEAN_QUEST_CHALLENGE_TIMED_OUT = "OCEAN_QUEST_CHALLENGE_TIMED_OUT";
     public static final String OCEAN_QUEST_MISSION_COMPLETED = "OCEAN_QUEST_MISSION_COMPLETED";
     public static final String OCEAN_QUEST_ACHIEVEMENT_UNLOCKED = "OCEAN_QUEST_ACHIEVEMENT_UNLOCKED";
+    public static final String REWARD_REDEEMED = "REWARD_REDEEMED";
+    public static final String REWARD_ACHIEVEMENT_UNLOCKED = "REWARD_ACHIEVEMENT_UNLOCKED";
+    public static final String SETTINGS_UPDATED = "SETTINGS_UPDATED";
+    public static final String PASSWORD_CHANGED = "PASSWORD_CHANGED";
 }

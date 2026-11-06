@@ -11,6 +11,8 @@ export interface PlayerIdentity {
 
 export const playerApi = {
   me: async () => (await httpClient.get<PlayerIdentity>('/api/v1/players/me')).data,
+  /** Updates only the signed-in player's own identity; the server ignores any other target. */
+  updateProfile: async (request: { displayName: string; avatarKey: string }) => (await httpClient.patch<PlayerIdentity>('/api/v1/players/me', request)).data,
 }
 
 export interface GameStatistics {

@@ -9,7 +9,6 @@ import { AuthInput } from '../components/AuthInput'
 import { AuthLayout } from '../components/AuthLayout'
 import { SocialButtons } from '../components/SocialButtons'
 import { useRegister } from '../hooks/useAuth'
-import { resolvePostAuthPath } from '../utils/redirect'
 
 // These mirror the backend's RegisterRequest constraints so users get instant, accurate feedback.
 const PASSWORD_MIN = 12
@@ -53,7 +52,7 @@ export function SignupPage() {
     if (Object.keys(validate(form)).length > 0) return
     register.mutate(
       { email: form.email.trim(), username: form.username.trim(), password: form.password },
-      { onSuccess: () => navigate(resolvePostAuthPath(location.state), { replace: true }) },
+      { onSuccess: () => navigate('/login', { replace: true, state: location.state }) },
     )
   }
 

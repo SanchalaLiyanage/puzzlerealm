@@ -1,4 +1,4 @@
-import { CalendarDays, ChartNoAxesColumn, Gamepad2, Gift, LayoutDashboard, Settings, UserRound, type LucideIcon } from 'lucide-react'
+import { ChartNoAxesColumn, Gamepad2, Gift, LayoutDashboard, Settings, UserRound, type LucideIcon } from 'lucide-react'
 
 export interface AppNavItem {
   label: string
@@ -11,7 +11,6 @@ export const primaryNav: AppNavItem[] = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
   { label: 'Play Games', to: '/play', icon: Gamepad2 },
   { label: 'Leaderboard', to: '/leaderboard', icon: ChartNoAxesColumn },
-  { label: 'Events', to: '/events', icon: CalendarDays },
   { label: 'Rewards', to: '/rewards', icon: Gift },
 ]
 

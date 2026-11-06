@@ -47,7 +47,8 @@ public class LeaderboardQueryRepository {
     }
 
     private static String where(LeaderboardGame game, Instant since) {
-        StringBuilder sql = new StringBuilder("1 = 1");
+        // Players who opted out in Settings never appear on any board (a settings row exists only once they saved a preference).
+        StringBuilder sql = new StringBuilder("NOT EXISTS (SELECT 1 FROM player_settings s WHERE s.player_id = a.player_id AND s.show_on_leaderboard = FALSE)");
         if (game != null) sql.append(" AND a.game_type = :game");
         if (since != null) sql.append(" AND a.awarded_at >= :since");
         return sql.toString();

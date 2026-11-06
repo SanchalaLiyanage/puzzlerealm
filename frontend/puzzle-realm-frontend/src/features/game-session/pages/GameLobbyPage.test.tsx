@@ -2,10 +2,12 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderRoute } from '../../../test/renderWithProviders'
+import { settingsApi } from '../../settings/api/settingsApi'
 import { gameSessionApi } from '../api/gameSessionApi'
 import { GameLobbyPage } from './GameLobbyPage'
 
 vi.mock('../api/gameSessionApi')
+vi.mock('../../settings/api/settingsApi')
 vi.mock('../../auth/hooks/useAuth', () => ({ useAuth: () => ({ data: { displayName: 'Sam' } }) }))
 
 const started = {
@@ -17,9 +19,24 @@ const started = {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(gameSessionApi.active).mockResolvedValue(null)
+  vi.mocked(settingsApi.get).mockResolvedValue({
+    appearance: { textSize: 'MEDIUM', reducedMotion: false }, gameplay: { preferredDifficulty: 'EASY' },
+    notifications: { rewardAlerts: true, leaderboardAlerts: true, weeklyDigest: false }, privacy: { showOnLeaderboard: true }, updatedAt: null,
+  })
 })
 
 describe('Game lobby', () => {
+  it('starts on the difficulty saved in settings until the player picks another', async () => {
+    vi.mocked(settingsApi.get).mockResolvedValue({
+      appearance: { textSize: 'MEDIUM', reducedMotion: false }, gameplay: { preferredDifficulty: 'HARD' },
+      notifications: { rewardAlerts: true, leaderboardAlerts: true, weeklyDigest: false }, privacy: { showOnLeaderboard: true }, updatedAt: null,
+    })
+    renderRoute(<GameLobbyPage />)
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Hard' })).toBeChecked())
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Easy' }))
+    expect(screen.getByRole('radio', { name: 'Easy' })).toBeChecked()
+  })
+
   it('lets the player pick a difficulty and shows its rules', async () => {
     renderRoute(<GameLobbyPage />)
     const user = userEvent.setup()

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { AppearanceEffects } from '../../features/settings/components/AppearanceEffects'
 import { AppHeader } from './AppHeader'
 import { Sidebar } from './Sidebar'
 
@@ -21,6 +22,7 @@ export function AppLayout() {
         <div className="absolute bottom-0 right-1/4 size-[30rem] rounded-full bg-gold-400/5 blur-[130px]" />
       </div>
 
+      <AppearanceEffects />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">

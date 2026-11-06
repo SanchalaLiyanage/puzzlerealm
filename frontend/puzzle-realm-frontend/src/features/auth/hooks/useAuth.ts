@@ -39,18 +39,10 @@ export function useLogin() {
   })
 }
 
-/** The backend's register endpoint creates the account only, so we sign in straight after. */
+/** Registration creates an account only; the player signs in separately afterwards. */
 export function useRegister() {
-  const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ email, username, password }: RegisterRequest) => {
-      await authApi.register({ email, username, password })
-      return authApi.login({ identifier: username, password })
-    },
-    onSuccess: (user: AuthUser) => {
-      queryClient.clear()
-      queryClient.setQueryData(authQueryKey, user)
-    },
+    mutationFn: (request: RegisterRequest) => authApi.register(request),
   })
 }
 

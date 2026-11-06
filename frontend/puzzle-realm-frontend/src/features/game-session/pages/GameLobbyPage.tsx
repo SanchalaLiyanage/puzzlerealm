@@ -9,6 +9,7 @@ import { ErrorMessage } from '../../../components/ui/ErrorMessage'
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner'
 import { PageIntro } from '../../../components/ui/PageIntro'
 import { useAuth } from '../../auth/hooks/useAuth'
+import { useSettings } from '../../settings/hooks/useSettings'
 import { difficulties, games, type Difficulty } from '../../games/catalog'
 import { gameSessionApi } from '../api/gameSessionApi'
 import { gameRoute, useStartGame } from '../hooks/useStartGame'
@@ -20,7 +21,11 @@ const toApi = (level: Difficulty) => level.toUpperCase() as ApiDifficulty
 export function GameLobbyPage() {
   const { data: user } = useAuth()
   const [gameId, setGameId] = useState(playable[0].id)
-  const [difficulty, setDifficulty] = useState<Difficulty>('Easy')
+  const { data: settings } = useSettings()
+  // Until the player picks one, the lobby starts on their saved preference (Easy before settings load or for new players).
+  const [picked, setDifficulty] = useState<Difficulty | null>(null)
+  const preferred = settings ? (settings.gameplay.preferredDifficulty.charAt(0) + settings.gameplay.preferredDifficulty.slice(1).toLowerCase() as Difficulty) : 'Easy'
+  const difficulty = picked ?? preferred
   const startGame = useStartGame()
   const active = useQuery({ queryKey: ['game-session', 'active'], queryFn: gameSessionApi.active, retry: false })
   const selected = playable.find((game) => game.id === gameId) ?? playable[0]

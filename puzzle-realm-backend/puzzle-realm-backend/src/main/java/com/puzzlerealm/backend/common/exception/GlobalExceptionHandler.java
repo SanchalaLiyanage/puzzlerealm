@@ -15,6 +15,8 @@ public class GlobalExceptionHandler {
     ProblemDetail notFound(ResourceNotFoundException ex) { return problem(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", ex.getMessage()); }
     @ExceptionHandler(InvalidGameStateException.class)
     ProblemDetail invalidState(InvalidGameStateException ex) { return problem(HttpStatus.CONFLICT, "INVALID_GAME_STATE", ex.getMessage()); }
+    @ExceptionHandler(IncorrectPasswordException.class)
+    ProblemDetail incorrectPassword(IncorrectPasswordException ex) { return problem(HttpStatus.BAD_REQUEST, "INCORRECT_PASSWORD", ex.getMessage()); }
     @ExceptionHandler({BadCredentialsException.class})
     ProblemDetail credentials(RuntimeException ex) { return problem(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid credentials"); }
     @ExceptionHandler({IllegalArgumentException.class, MethodArgumentNotValidException.class})
