@@ -1,3 +1,7 @@
+import { useSocialProviders } from '../hooks/useAuth'
+import { startSocialLogin } from '../utils/socialLogin'
+import type { SocialProvider } from '../types'
+
 function GoogleLogo() {
   return (
     <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
@@ -9,22 +13,21 @@ function GoogleLogo() {
   )
 }
 
-function MicrosoftLogo() {
-  return (
-    <svg viewBox="0 0 23 23" className="size-5" aria-hidden="true">
-      <path fill="#f35325" d="M1 1h10v10H1z" />
-      <path fill="#81bc06" d="M12 1h10v10H12z" />
-      <path fill="#05a6f0" d="M1 12h10v10H1z" />
-      <path fill="#ffba08" d="M12 12h10v10H12z" />
-    </svg>
-  )
-}
-
 const buttonClass =
-  'flex h-12 items-center justify-center gap-3 rounded-full border border-gold-400/50 bg-white/[0.03] px-4 text-sm font-medium text-white transition enabled:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-70'
+  'flex h-12 items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.03] px-4 text-sm font-medium text-white transition enabled:hover:-translate-y-0.5 enabled:hover:border-sky-200/50 enabled:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60'
 
-/** Third-party sign-in is not supported by the backend yet, so the buttons are shown but disabled. */
+const PROVIDERS: { id: SocialProvider; label: string; Logo: () => React.JSX.Element }[] = [
+  { id: 'google', label: 'Continue with Google', Logo: GoogleLogo },
+]
+
+/**
+ * Third-party sign-in. The browser leaves for the backend, which runs the OpenID Connect authorization-code
+ * flow and returns here with a session cookie, so no token ever reaches this app. A provider the server has
+ * no credentials for stays disabled instead of leading to an error page.
+ */
 export function SocialButtons() {
+  const { data: enabled = [], isPending } = useSocialProviders()
+
   return (
     <div>
       <div className="flex items-center gap-4 text-slate-200">
@@ -32,13 +35,22 @@ export function SocialButtons() {
         <span className="text-sm">Or continue with</span>
         <span className="h-px flex-1 bg-white/20" />
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <button type="button" disabled title="Coming soon" className={buttonClass}>
-          <GoogleLogo /> Continue with Google
-        </button>
-        <button type="button" disabled title="Coming soon" className={buttonClass}>
-          <MicrosoftLogo /> Continue with Microsoft
-        </button>
+      <div className="mt-5 grid gap-3">
+        {PROVIDERS.map(({ id, label, Logo }) => {
+          const available = enabled.includes(id)
+          return (
+            <button
+              key={id}
+              type="button"
+              disabled={isPending || !available}
+              title={isPending || available ? undefined : 'Not available on this server'}
+              onClick={() => startSocialLogin(id)}
+              className={buttonClass}
+            >
+              <Logo /> {label}
+            </button>
+          )
+        })}
       </div>
     </div>
   )

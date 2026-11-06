@@ -1,0 +1,16 @@
+meta {
+  name: Stats
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/ocean-quest/stats
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

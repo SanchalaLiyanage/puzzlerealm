@@ -1,0 +1,20 @@
+meta {
+  name: Mission Leaderboard
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/ocean-quest/leaderboard
+  body: none
+  auth: none
+}
+
+params:query {
+  mission: CORAL_FRONTIER
+}
+
+assert {
+  res.status: eq 200
+}
+

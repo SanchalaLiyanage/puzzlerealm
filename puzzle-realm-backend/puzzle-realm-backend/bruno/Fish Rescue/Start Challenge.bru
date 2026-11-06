@@ -1,0 +1,25 @@
+meta {
+  name: Start Challenge
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/fish-rescue/challenges
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "gameSessionId": "{{sessionId}}"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.challengeId) { bru.setEnvVar('challengeId', res.body.challengeId); }
+}
+
+docs {
+  Needs a session with a recovery offer (a lost life). Stores challengeId.
+}

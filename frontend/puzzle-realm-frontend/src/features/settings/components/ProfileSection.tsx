@@ -13,12 +13,14 @@ import { SettingsSection, TextField } from './controls'
 interface ProfileSectionProps {
   displayName: string
   avatarKey: string
+  /** Uploaded picture (managed on the Profile page); shown in the preview instead of the built-in avatar. */
+  avatarUrl?: string
   username: string
   email: string
 }
 
 /** Identity edits save on their own (they touch the profile, not the preferences document). */
-export function ProfileSection({ displayName, avatarKey, username, email }: ProfileSectionProps) {
+export function ProfileSection({ displayName, avatarKey, avatarUrl, username, email }: ProfileSectionProps) {
   const update = useUpdateProfile()
   const [name, setName] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<string | null>(null)
@@ -46,7 +48,7 @@ export function ProfileSection({ displayName, avatarKey, username, email }: Prof
         className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)]"
       >
         <div className="flex items-center gap-4 lg:flex-col lg:items-start">
-          <PlayerAvatar name={currentName.trim() || displayName} avatarKey={currentAvatar} size="lg" />
+          <PlayerAvatar name={currentName.trim() || displayName} avatarKey={currentAvatar} imageUrl={avatarUrl} size="lg" />
           <p className="text-sm text-slate-400">@{username}<br />{email}</p>
         </div>
 

@@ -52,3 +52,6 @@ Desktop.ini
 # Local tooling caches
 .eslintcache
 **/.cache/
+
+# Local Spring Boot overrides holding OAuth secrets (see config/application.example.yml)
+**/puzzle-realm-backend/config/application.yml

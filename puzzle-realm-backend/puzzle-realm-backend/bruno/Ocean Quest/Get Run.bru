@@ -1,0 +1,16 @@
+meta {
+  name: Get Run
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/ocean-quest/runs/{{runId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

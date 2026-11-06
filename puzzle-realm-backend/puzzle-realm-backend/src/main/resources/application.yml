@@ -13,8 +13,14 @@ spring:
     enabled: true
   jackson:
     default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # Profile pictures: the application re-checks the 2 MB cap, this stops oversized bodies at the container.
+      max-file-size: 2MB
+      max-request-size: 3MB
 
 server:
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   servlet:
     session:
       timeout: ${SESSION_TIMEOUT:PT30M}
@@ -39,8 +45,16 @@ management:
 app:
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  oauth:
+    # Google sign-in is enabled by setting its client id and secret (see README).
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
   security:
     session-cookie-secure: ${SESSION_COOKIE_SECURE:false}
+    lockout:
+      max-attempts: ${LOGIN_LOCKOUT_MAX_ATTEMPTS:5}
+      duration: ${LOGIN_LOCKOUT_DURATION:PT15M}
     rate-limit:
       authentication-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:10}
       mutation-per-minute: ${MUTATION_RATE_LIMIT_PER_MINUTE:60}

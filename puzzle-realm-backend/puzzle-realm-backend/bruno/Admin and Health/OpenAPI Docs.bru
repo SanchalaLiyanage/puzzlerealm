@@ -1,0 +1,16 @@
+meta {
+  name: OpenAPI Docs
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v3/api-docs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

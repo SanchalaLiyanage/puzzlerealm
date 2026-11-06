@@ -74,3 +74,8 @@ export function toApiError(error: unknown): ApiError {
 
   return { message: 'An unexpected error occurred.' }
 }
+
+/** True when an error came from an HTTP exchange; lets features avoid importing axios themselves. */
+export function isHttpError(error: unknown): boolean {
+  return axios.isAxiosError(error)
+}

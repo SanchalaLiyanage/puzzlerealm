@@ -1,0 +1,28 @@
+docs {
+  Puzzle Realm API collection.
+
+  1. Start the backend (default http://localhost:8080) and select the `local` environment.
+  2. Run Auth/Register once, then Auth/Login.
+  3. Other requests use the session cookie. The CSRF token is captured automatically from
+     any XSRF-TOKEN Set-Cookie header and sent as X-XSRF-TOKEN on mutating requests.
+  4. Admin requests need an ADMIN account (set adminIdentifier / adminPassword).
+}
+
+script:pre-request {
+  const method = (req.getMethod() || '').toUpperCase();
+  const token = bru.getEnvVar('xsrfToken');
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && token) {
+    req.setHeader('X-XSRF-TOKEN', token);
+  }
+  // fresh idempotency key for every request
+  bru.setEnvVar('requestId', require('crypto').randomUUID());
+}
+
+script:post-response {
+  const raw = res.getHeader('set-cookie');
+  const cookies = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+  for (const c of cookies) {
+    const m = /XSRF-TOKEN=([^;]*)/.exec(c);
+    if (m && m[1]) bru.setEnvVar('xsrfToken', decodeURIComponent(m[1]));
+  }
+}

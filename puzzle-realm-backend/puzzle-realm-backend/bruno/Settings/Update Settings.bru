@@ -1,0 +1,28 @@
+meta {
+  name: Update Settings
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/settings
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "appearance": { "textSize": "MEDIUM", "reducedMotion": false },
+  "gameplay": { "preferredDifficulty": "EASY" },
+  "notifications": { "rewardAlerts": true, "leaderboardAlerts": true, "weeklyDigest": false },
+  "privacy": { "showOnLeaderboard": true }
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  textSize: SMALL | MEDIUM | LARGE; preferredDifficulty: EASY | MEDIUM | HARD
+}

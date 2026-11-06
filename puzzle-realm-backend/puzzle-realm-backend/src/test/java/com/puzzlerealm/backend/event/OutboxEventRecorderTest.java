@@ -26,7 +26,7 @@ class OutboxEventRecorderTest {
     private final Instant now = Instant.parse("2026-01-01T00:00:00Z");
 
     @Test void everyLifecycleEventIsAppendedToTheOutboxUnderItsStableTypeAndSessionAggregate() {
-        var activated = new RoundActivatedEvent(UUID.randomUUID(), session, round, player, GameType.WORD_SCRAMBLE, Difficulty.EASY, now.plusSeconds(120), now);
+        var activated = new RoundActivatedEvent(UUID.randomUUID(), session, round, player, "WORD_SCRAMBLE", "EASY", now.plusSeconds(120), now);
         var submitted = new WordScrambleAnswerSubmittedEvent(UUID.randomUUID(), session, round, player, 1, false, now);
         var solved = new RoundSolvedEvent(UUID.randomUUID(), session, round, player, 250, now);
         var expired = new RoundExpiredEvent(UUID.randomUUID(), session, round, player, now);

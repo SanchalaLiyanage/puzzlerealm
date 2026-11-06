@@ -1,4 +1,6 @@
 import type { PropsWithChildren, ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import branchArt from '../../../assets/landing/auth-branch.jpg'
 import sceneArt from '../../../assets/landing/auth-scene.jpg'
 import { BrandLogo, CrownIcon } from '../../../components/ui/BrandLogo'
@@ -38,12 +40,20 @@ export function AuthLayout({ title, subtitle, footer, children }: AuthLayoutProp
       </aside>
 
       <main className="relative flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top_right,#143a58_0%,transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(160,110,70,0.25)_0%,transparent_55%)] px-5 py-10 sm:px-10">
+        <Link
+          to="/"
+          className="absolute left-5 top-5 z-10 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400 sm:left-10 sm:top-8"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to home
+        </Link>
         <div className="mb-8 lg:hidden">
           <BrandLogo />
         </div>
 
-        <div className="w-full max-w-[42rem] rounded-[2rem] bg-linear-to-br from-sky-300/50 via-white/5 to-gold-400/70 p-px shadow-[0_0_60px_rgba(245,185,66,0.12)]">
-          <div className="rounded-[calc(2rem-1px)] bg-[#0c2236]/95 px-7 py-10 backdrop-blur-xl sm:px-11">
+        <div className="w-full max-w-[42rem] rounded-[2rem] bg-linear-to-br from-sky-300/60 via-white/10 to-gold-400/70 p-px shadow-[0_20px_80px_rgba(0,0,0,0.32),0_0_60px_rgba(245,185,66,0.12)]">
+          <div className="rounded-[calc(2rem-1px)] bg-[#0c2236]/95 px-7 py-9 backdrop-blur-xl sm:px-11 sm:py-10">
+            <div className="mx-auto mb-5 h-1 w-12 rounded-full bg-linear-to-r from-sky-300 to-gold-400" />
             <h1 className="text-center font-display text-4xl font-bold tracking-tight text-white">{title}</h1>
             <p className="mt-3 text-center text-slate-200">{subtitle}</p>
             <div className="mt-9">{children}</div>

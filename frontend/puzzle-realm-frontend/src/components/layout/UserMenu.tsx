@@ -2,6 +2,7 @@ import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth, useLogout } from '../../features/auth/hooks/useAuth'
+import { PlayerAvatar } from '../../features/leaderboard/components/PlayerAvatar'
 import { usePlayerProfile } from '../../features/player/hooks/usePlayerProfile'
 
 const itemClass = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-200 transition hover:bg-white/10 hover:text-white'
@@ -40,9 +41,7 @@ export function UserMenu() {
         onClick={() => setOpen((value) => !value)}
         className="glass flex items-center gap-3 rounded-2xl py-2 pl-2 pr-4 text-left transition hover:border-white/25"
       >
-        <span className="grid size-10 place-items-center rounded-full bg-linear-to-b from-gold-300 to-gold-500 font-display font-bold text-realm-950 ring-2 ring-white/20" aria-hidden="true">
-          {name.charAt(0).toUpperCase()}
-        </span>
+        <PlayerAvatar name={name} avatarKey={profile?.avatarKey ?? 'default'} imageUrl={profile?.avatarUrl} />
         <span className="hidden min-w-24 sm:block">
           <span className="block max-w-32 truncate text-sm font-semibold leading-tight text-white">{name}</span>
           <span className="block text-xs text-gold-400">{profile ? `Level ${profile.level}` : 'Player'}</span>

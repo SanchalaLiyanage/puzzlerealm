@@ -1,0 +1,23 @@
+meta {
+  name: Codebreak Weekly
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/leaderboard
+  body: none
+  auth: none
+}
+
+params:query {
+  game: CODEBREAK
+  range: WEEKLY
+  page: 0
+  size: 10
+}
+
+assert {
+  res.status: eq 200
+}
+

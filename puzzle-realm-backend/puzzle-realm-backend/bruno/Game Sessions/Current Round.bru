@@ -1,0 +1,16 @@
+meta {
+  name: Current Round
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/game-sessions/{{sessionId}}/round
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

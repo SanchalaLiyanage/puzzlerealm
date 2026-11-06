@@ -3,7 +3,12 @@ package com.puzzlerealm.backend.event.outbox;
 /** Stable wire names for outbox rows; consumers match on these, never on Java class names. */
 public final class EventTypes {
     private EventTypes() { }
+    public static final String GAME_STARTED = "GAME_STARTED";
     public static final String ROUND_ACTIVATED = "ROUND_ACTIVATED";
+    public static final String LIFE_LOST = "LIFE_LOST";
+    public static final String USER_REGISTERED = "USER_REGISTERED";
+    public static final String USER_LOGGED_IN = "USER_LOGGED_IN";
+    public static final String ACCOUNT_LOCKED = "ACCOUNT_LOCKED";
     public static final String WORD_SCRAMBLE_ANSWER_SUBMITTED = "WORD_SCRAMBLE_ANSWER_SUBMITTED";
     public static final String ROUND_SOLVED = "ROUND_SOLVED";
     public static final String ROUND_EXPIRED = "ROUND_EXPIRED";

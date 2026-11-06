@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { isAxiosError } from 'axios'
+import { isHttpError } from '../../../api/httpClient'
 import { authApi } from '../api/authApi'
 import type { AuthUser, LoginRequest, RegisterRequest } from '../types'
 
@@ -15,7 +15,17 @@ export function useAuth() {
     queryFn: authApi.me,
     retry: false,
     staleTime: 60_000,
-    throwOnError: (error) => !isAxiosError(error),
+    throwOnError: (error) => !isHttpError(error),
+  })
+}
+
+/** Which social sign-in buttons the server can actually serve. Static for the life of a deployment. */
+export function useSocialProviders() {
+  return useQuery({
+    queryKey: ['auth', 'providers'],
+    queryFn: authApi.providers,
+    staleTime: Infinity,
+    retry: false,
   })
 }
 

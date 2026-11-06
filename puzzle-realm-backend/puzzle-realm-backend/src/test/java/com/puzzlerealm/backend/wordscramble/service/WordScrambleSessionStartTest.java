@@ -8,12 +8,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.service.CurrentPlayer;
 import com.puzzlerealm.backend.event.model.GameStartedEvent;
 import com.puzzlerealm.backend.event.model.RoundActivatedEvent;
-import com.puzzlerealm.backend.fishrescue.repository.FishRescueChallengeRepository;
-import com.puzzlerealm.backend.fishrescue.repository.FishRescueChallengeReservationRepository;
 import com.puzzlerealm.backend.game.domain.Difficulty;
 import com.puzzlerealm.backend.game.domain.DifficultyRuleBook;
 import com.puzzlerealm.backend.game.domain.GameRoundStatus;
@@ -25,7 +22,8 @@ import com.puzzlerealm.backend.game.repository.GameRoundRepository;
 import com.puzzlerealm.backend.game.repository.GameSessionRepository;
 import com.puzzlerealm.backend.game.service.GameRoundLifecycleService;
 import com.puzzlerealm.backend.game.service.GameSessionServiceImpl;
-import com.puzzlerealm.backend.security.CurrentUserProvider;
+import com.puzzlerealm.backend.game.service.RecoveryStatusSource;
+import com.puzzlerealm.backend.game.service.RoundFailureService;
 import com.puzzlerealm.backend.wordscramble.config.WordScrambleProperties;
 import com.puzzlerealm.backend.wordscramble.domain.WordDictionary;
 import com.puzzlerealm.backend.wordscramble.domain.WordScramblePuzzleGenerator;
@@ -50,24 +48,21 @@ class WordScrambleSessionStartTest {
     private final GameSessionRepository sessions = mock(GameSessionRepository.class);
     private final GameRoundRepository roundRepository = mock(GameRoundRepository.class);
     private final WordScramblePuzzleRepository puzzles = mock(WordScramblePuzzleRepository.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
-    private final CurrentUserProvider current = mock(CurrentUserProvider.class);
+    private final CurrentPlayer player = mock(CurrentPlayer.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final UUID playerId = UUID.randomUUID();
     private final WordScrambleProperties rules = new WordScrambleProperties(null, null, null);
 
     private GameSessionServiceImpl engine() {
-        UUID userId = UUID.randomUUID();
-        PlayerProfile profile = mock(PlayerProfile.class);
-        when(current.userId()).thenReturn(userId); when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile)); when(profile.getId()).thenReturn(playerId);
+        when(player.id()).thenReturn(playerId);
         when(sessions.save(any())).thenAnswer(i -> i.getArgument(0));
         when(roundRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         GameRoundLifecycleService lifecycle = new GameRoundLifecycleService(roundRepository, sessions, clock);
         when(roundRepository.findById(any())).thenAnswer(i -> Optional.of(createdRound[0]));
         var initializer = new WordScramblePuzzleInitializer(puzzles, new WordScramblePuzzleGenerator(new WordDictionary(), rules, new Random(5)), rules, clock);
-        return new GameSessionServiceImpl(sessions, profiles, current, events, clock, new RoundCapturingLifecycle(lifecycle), new DifficultyRuleBook(), List.of(initializer),
-                mock(FishRescueChallengeRepository.class), mock(FishRescueChallengeReservationRepository.class), 1);
+        return new GameSessionServiceImpl(sessions, player, events, clock, new RoundCapturingLifecycle(lifecycle), mock(RoundFailureService.class), new DifficultyRuleBook(), List.of(initializer),
+                mock(RecoveryStatusSource.class), 1);
     }
 
     private final GameRound[] createdRound = new GameRound[1];
@@ -102,7 +97,7 @@ class WordScrambleSessionStartTest {
         verify(events, org.mockito.Mockito.times(2)).publishEvent(published.capture());
         assertTrue(published.getAllValues().get(0) instanceof GameStartedEvent);
         RoundActivatedEvent activated = (RoundActivatedEvent) published.getAllValues().get(1);
-        assertEquals(GameType.WORD_SCRAMBLE, activated.gameType()); assertEquals(Difficulty.HARD, activated.difficulty()); assertEquals(NOW.plusSeconds(60), activated.deadlineAt());
+        assertEquals("WORD_SCRAMBLE", activated.gameType()); assertEquals("HARD", activated.difficulty()); assertEquals(NOW.plusSeconds(60), activated.deadlineAt());
         assertEquals(playerId, activated.playerId());
     }
 }

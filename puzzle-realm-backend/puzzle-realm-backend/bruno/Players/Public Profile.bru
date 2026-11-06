@@ -1,0 +1,16 @@
+meta {
+  name: Public Profile
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/players/{{username}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

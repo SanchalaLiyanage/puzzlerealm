@@ -39,7 +39,7 @@ export function SettingsPage() {
               <button type="button" onClick={() => void profile.refetch()} className="rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Try again</button>
             </div>
           ) : (
-            <ProfileSection displayName={profile.data.displayName} avatarKey={profile.data.avatarKey} username={user.username} email={user.email} />
+            <ProfileSection displayName={profile.data.displayName} avatarKey={profile.data.avatarKey} avatarUrl={profile.data.avatarUrl} username={user.username} email={user.email} />
           )}
 
           {settings.isPending ? (

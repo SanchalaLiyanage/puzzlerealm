@@ -7,5 +7,7 @@ export type AuthUser = {
   role: 'PLAYER' | 'ADMIN'
 }
 
+export type SocialProvider = 'google'
+
 export type LoginRequest = { identifier: string; password: string }
 export type RegisterRequest = { email: string; username: string; password: string }
