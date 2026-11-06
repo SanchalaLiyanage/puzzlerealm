@@ -63,7 +63,10 @@ class RoundFailureServiceTest {
     @Test void configuredZeroRecoveryLimitNeverOffersRecovery() {
         Fixture fixture = fixture(GameType.CODEBREAK, Duration.ZERO, 0);
         fixture.service.expire(fixture.session.getId(), fixture.playerId);
-        assertEquals(GameRoundStatus.EXPIRED, fixture.round.getStatus()); assertEquals(GameSessionStatus.ACTIVE, fixture.session.getStatus()); assertEquals(2, fixture.session.getRemainingLives()); verify(fixture.events, times(2)).publishEvent(any(Object.class));
+        // No recovery is possible, so the round and session must end rather than being left in an unplayable ACTIVE state.
+        assertEquals(GameRoundStatus.FAILED, fixture.round.getStatus()); assertEquals(GameSessionStatus.FAILED, fixture.session.getStatus()); assertEquals(2, fixture.session.getRemainingLives());
+        ArgumentCaptor<Object> published = ArgumentCaptor.forClass(Object.class); verify(fixture.events, times(3)).publishEvent(published.capture());
+        assertEquals(1, published.getAllValues().stream().filter(com.puzzlerealm.backend.event.model.RoundFailedEvent.class::isInstance).count());
     }
 
     private Fixture fixture(GameType type, Duration roundDuration, int maxRecoveries) {

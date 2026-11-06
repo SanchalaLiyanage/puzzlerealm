@@ -1,0 +1,26 @@
+meta {
+  name: Update My Profile
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/players/me
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "displayName": "Bruno Tester",
+  "avatarKey": "coral"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  avatarKey: default | coral | ocean | star
+}

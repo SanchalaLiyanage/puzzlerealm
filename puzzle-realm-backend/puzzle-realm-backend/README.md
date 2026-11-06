@@ -37,6 +37,10 @@ Run checks (Docker required for Testcontainers):
 mvn clean verify
 ```
 
+## Social sign-in (optional)
+
+Set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` to enable Google sign-in. Without them the app runs with password sign-in only. Register `http://localhost:8080/login/oauth2/code/google` as the redirect URI in Google Cloud. Design and security decisions are in `docs/assignment-evidence/virtual-identity.md`.
+
 ## Containers
 
 Start local PostgreSQL only:

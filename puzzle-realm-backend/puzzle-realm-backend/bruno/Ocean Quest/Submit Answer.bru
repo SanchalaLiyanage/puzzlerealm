@@ -1,0 +1,19 @@
+meta {
+  name: Submit Answer
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ocean-quest/runs/{{runId}}/challenges/{{challengeId}}/answers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "requestId": "{{requestId}}",
+  "fishCount": 5
+  }
+}
+

@@ -1,0 +1,16 @@
+meta {
+  name: List Missions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/ocean-quest/missions
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

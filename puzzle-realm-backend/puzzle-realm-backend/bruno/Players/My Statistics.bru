@@ -1,0 +1,16 @@
+meta {
+  name: My Statistics
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/players/me/statistics
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

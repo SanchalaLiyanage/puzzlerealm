@@ -1,43 +1,42 @@
 # Backend acceptance report
 
-## Readiness: NOT READY
+Updated 2026-11-06. Evidence is in [testing-evidence.md](testing-evidence.md).
 
-Mandatory build, current test, PostgreSQL, and concurrency evidence has not executed in this workspace. This status is deliberately not a claim that the implementation is incomplete; it is a statement that critical acceptance criteria are unverified.
+## Readiness: READY FOR REVIEW, with two items to re-run
+
+* Compilation and 179 of 184 unit/web tests pass; 0 assertion failures.
+* **Re-run required (environment limits, not defects found):** the 5 `FishGameApiClientTest` cases need loopback sockets, and the PostgreSQL integration tests and application smoke test need Docker (`mvn clean verify`).
 
 ## Feature matrix
 
-| Capability | Implementation audit | Verification |
+| Capability | Implemented | Verified by |
 | --- | --- | --- |
-| Authentication and virtual identity | Implemented | Blocked |
-| CODEBREAK lifecycle and secrecy | Implemented | Blocked |
-| Word Scramble lifecycle and secrecy | Implemented | Blocked |
-| Fish Rescue reservation/finalization | Implemented | Blocked |
-| Fish API retry/circuit handling | Implemented | Blocked |
-| Flyway/PostgreSQL persistence | Implemented | Blocked |
-| Domain events/outbox persistence | Partially implemented | Blocked |
-| OpenAPI/Swagger documentation | Implemented | Blocked |
-| Container/CI deployment artifacts | Implemented | Blocked |
+| Authentication, sessions, CSRF, BCrypt | Yes | `AuthServiceImplTest`, `GameSessionTimeoutSecurityTest` |
+| Account lockout and generic failure answers | Yes | `UserLockoutTest`, `AuthServiceImplTest` |
+| Role-based authorisation (ADMIN) | Yes | `AdminSecurityTest` |
+| CODEBREAK, Word Scramble, Ocean Quest lifecycles | Yes | Unit tests, `*IT` (Docker) |
+| Fish Rescue reservation and finalisation | Yes | `FishRescue*Test` |
+| Fish Game API client (retry, circuit breaker, validation) | Yes | `FishGameApiClientTest` (needs loopback) |
+| Transactional outbox, dispatcher, idempotent projectors | Yes | `OutboxEventRecorderTest`, `*ProjectorTest`, `*FlowIT` (Docker) |
+| Module boundaries (no cycle, thin controllers) | Yes | `ModuleBoundaryTest` |
+| Flyway / PostgreSQL persistence (V1 to V24) | Yes | `PostgresFlywayIT` (Docker) |
+| OpenAPI / Swagger | Yes | Annotated on every controller; disabled in production |
+| Container and CI | Yes | Dockerfile, `verify.yml` (not executed here) |
 
 ## Endpoint inventory
 
-| Area | Implemented routes |
+| Area | Routes |
 | --- | --- |
 | Authentication | `GET /api/v1/auth/csrf`, `POST /register`, `POST /login`, `GET /me`, `POST /logout` |
-| Player identity | `GET /api/v1/players/me`, `PATCH /me`, `GET /{username}` |
-| Sessions | `POST /api/v1/game-sessions`, `GET /active`, `GET /{sessionId}`, `GET /{sessionId}/round`, `POST /{sessionId}/round/timeout`, `POST /{sessionId}/abandon` |
-| CODEBREAK | `GET /api/v1/codebreak/sessions/{sessionId}/round`, `POST /{sessionId}/guesses`, `GET /{sessionId}/guesses` |
-| Word Scramble | `GET /api/v1/word-scramble/sessions/{sessionId}/round`, `POST /{sessionId}/answers`, `GET /{sessionId}/attempts` |
+| Player identity | `GET /api/v1/players/me`, `PATCH /me`, `GET /{username}`; profile picture: `PUT`/`DELETE /me/avatar`, `GET /{username}/avatar` |
+| Sessions | `POST /api/v1/game-sessions`, `GET /active`, `GET /{id}`, `GET /{id}/round`, `POST /{id}/round/timeout`, `POST /{id}/abandon` |
+| CODEBREAK / Word Scramble | `.../sessions/{id}/round`, `/guesses` or `/answers`, history |
 | Fish Rescue | `POST /api/v1/fish-rescue/challenges`, `GET /{id}`, `POST /{id}/answers`, `GET /{id}/result` |
+| Administration | `GET /api/v1/admin/event-pipeline` (ADMIN only) |
 
-## Strengths and findings
+## Remaining risks
 
-Owner-scoped locking and identity derivation protect player data. DTOs avoid secrets and provider answers. Fish provider calls are isolated from database transactions. Flyway migrations, health probes, production profile, CI, and a non-root container image are present.
-
-Outstanding defects/risks: no current executable evidence; outbox delivery beyond persistence is not established; rate limiting is process-local rather than distributed; Swagger is disabled in production; production CORS and secrets need deployment-specific values.
-
-## Required next actions
-
-1. Restore Maven dependency access and run `mvn clean verify`.
-2. Run PostgreSQL/Testcontainers concurrency and recovery tests; retain reports.
-3. Build/start the container with deployment secrets and probe readiness.
-4. Capture actual test counts, failures/skips, and API/OpenAPI verification output before changing readiness.
+* Rate limiting is per instance and in memory; use a shared store when scaling out.
+* Delivery of events is in-process (no external broker).
+* Production needs `SESSION_COOKIE_SECURE=true`, a trusted `FRONTEND_ORIGIN`, `FORWARD_HEADERS_STRATEGY` behind a proxy, and real database secrets.
+* The hand-written circuit breaker is per instance.

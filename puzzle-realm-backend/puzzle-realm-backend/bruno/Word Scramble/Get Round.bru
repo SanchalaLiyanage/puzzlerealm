@@ -1,0 +1,16 @@
+meta {
+  name: Get Round
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/word-scramble/sessions/{{sessionId}}/round
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+

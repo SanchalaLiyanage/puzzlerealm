@@ -1,0 +1,19 @@
+meta {
+  name: Event Pipeline (admin)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/admin/event-pipeline
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Requires an ADMIN session (run Auth/Login as Admin first).
+}
