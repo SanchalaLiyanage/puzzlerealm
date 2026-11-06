@@ -1,0 +1,27 @@
+meta {
+  name: Register Invalid
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "email": "not-an-email",
+  "username": "x",
+  "password": "short"
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+docs {
+  Negative test: validation errors.
+}

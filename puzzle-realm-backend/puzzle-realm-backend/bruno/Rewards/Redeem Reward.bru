@@ -1,0 +1,21 @@
+meta {
+  name: Redeem Reward
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/rewards/redemptions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "rewardCode": "REPLACE_WITH_CODE"
+  }
+}
+
+docs {
+  Replace rewardCode with a code from Overview.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Ensure Challenge
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ocean-quest/runs/{{runId}}/challenge
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.body && res.body.challenge) { bru.setEnvVar('challengeId', res.body.challenge.id); }
+}
+
+docs {
+  Stores challengeId from the run's current challenge.
+}

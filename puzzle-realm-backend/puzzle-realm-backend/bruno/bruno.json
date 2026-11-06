@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Puzzle Realm API",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

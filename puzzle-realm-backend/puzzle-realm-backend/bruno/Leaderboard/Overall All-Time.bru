@@ -1,0 +1,26 @@
+meta {
+  name: Overall All-Time
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/leaderboard
+  body: none
+  auth: none
+}
+
+params:query {
+  game: OVERALL
+  range: ALL_TIME
+  page: 0
+  size: 10
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  game: OVERALL | CODEBREAK | WORD_SCRAMBLE | OCEAN_QUEST; range: DAILY | WEEKLY | MONTHLY | ALL_TIME
+}

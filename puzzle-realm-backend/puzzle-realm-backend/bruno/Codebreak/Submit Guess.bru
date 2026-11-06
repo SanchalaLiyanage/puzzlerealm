@@ -1,0 +1,22 @@
+meta {
+  name: Submit Guess
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/codebreak/sessions/{{sessionId}}/guesses
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "requestId": "{{requestId}}",
+  "guess": "1234"
+  }
+}
+
+docs {
+  requestId is an idempotency key regenerated per request. Match guess length to the round.
+}

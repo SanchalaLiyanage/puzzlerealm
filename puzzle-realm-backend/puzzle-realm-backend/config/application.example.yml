@@ -1,0 +1,6 @@
+# Copy to config/application.yml (git-ignored). Spring Boot loads it automatically when run from this folder.
+app:
+  oauth:
+    google:
+      client-id: your-google-client-id
+      client-secret: your-google-client-secret

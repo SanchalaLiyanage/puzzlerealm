@@ -1,0 +1,20 @@
+meta {
+  name: Run History
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/ocean-quest/runs
+  body: none
+  auth: none
+}
+
+params:query {
+  limit: 10
+}
+
+assert {
+  res.status: eq 200
+}
+

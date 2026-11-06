@@ -1,0 +1,19 @@
+meta {
+  name: Start Run
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ocean-quest/missions/CORAL_FRONTIER/runs
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.body && res.body.id) { bru.setEnvVar('runId', res.body.id); }
+}
+
+docs {
+  Missions: CORAL_FRONTIER, TWILIGHT_CURRENT (unlocks after CORAL_FRONTIER). Stores runId.
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Get CSRF
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/auth/csrf
+  body: none
+  auth: none
+}
+
+docs {
+  Sets the XSRF-TOKEN cookie; captured by the collection post-response script.
+}

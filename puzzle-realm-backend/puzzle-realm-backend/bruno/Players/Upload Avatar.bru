@@ -1,0 +1,19 @@
+meta {
+  name: Upload Avatar
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/players/me/avatar
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  file: @file(avatar.png)
+}
+
+docs {
+  Put a small PNG/JPEG (max 2 MB) named avatar.png next to this file, or re-pick the file in Bruno.
+}

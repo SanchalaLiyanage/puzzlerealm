@@ -1,0 +1,19 @@
+meta {
+  name: Submit Answer
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/word-scramble/sessions/{{sessionId}}/answers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+  "requestId": "{{requestId}}",
+  "answer": "ocean"
+  }
+}
+
