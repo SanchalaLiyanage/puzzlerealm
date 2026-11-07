@@ -4,6 +4,7 @@ import { toApiError } from '../../../api/httpClient'
 import { buttonStyles } from '../../../components/ui/buttonStyles'
 import { ErrorMessage } from '../../../components/ui/ErrorMessage'
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner'
+import { describeFeedback } from '../logic/deduce'
 import { emptyDigits, validateGuess } from '../logic/guess'
 import type { CodebreakGuess, CodebreakGuessRequest } from '../types'
 import { CodeInput } from './CodeInput'
@@ -47,6 +48,9 @@ export function GuessPanel({ codeLength, attemptsLeft, isSubmitting, submitError
     <section aria-labelledby="guess-heading" className="glass rounded-3xl p-6 sm:p-8">
       <h2 id="guess-heading" className="text-center font-display text-xl font-bold text-white">Enter your guess</h2>
       <p className="mt-1 text-center text-sm text-slate-300">{codeLength} different digits. Leading zeros are allowed.</p>
+      <p className="mx-auto mt-3 max-w-md rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-center text-xs text-slate-400">
+        <span className="font-semibold text-gold-300">● Exact</span> = right digit, right place. <span className="font-semibold text-slate-200">○ Misplaced</span> = right digit, wrong place. Digits never repeat.
+      </p>
 
       <div className="mt-6">
         <CodeInput digits={digits} onChange={(d) => { setDigits(d); setLocalError(null) }} onSubmit={handleSubmit} disabled={isSubmitting} invalid={Boolean(localError)} />
@@ -65,7 +69,7 @@ export function GuessPanel({ codeLength, attemptsLeft, isSubmitting, submitError
       </div>
 
       <p role="status" className="mt-4 min-h-5 text-center text-sm text-slate-300">
-        {lastGuess ? `Last guess ${lastGuess.guess}: ${lastGuess.exactMatches} exact, ${lastGuess.misplacedMatches} misplaced.` : ''}
+        {lastGuess ? `Last guess ${lastGuess.guess}: ${describeFeedback(lastGuess.exactMatches, lastGuess.misplacedMatches, codeLength)}` : ''}
       </p>
     </section>
   )

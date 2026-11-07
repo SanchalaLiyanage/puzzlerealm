@@ -12,6 +12,7 @@ import type { RescueResult } from '../../fish-rescue/types'
 import { GameHud } from '../../game-session/components/GameHud'
 import { GameResultPanel } from '../../game-session/components/GameResultPanel'
 import { useStartGame } from '../../game-session/hooks/useStartGame'
+import { DigitTracker } from '../components/DigitTracker'
 import { GuessHistory } from '../components/GuessHistory'
 import { GuessPanel } from '../components/GuessPanel'
 import { useCodebreakGame } from '../hooks/useCodebreakGame'
@@ -148,7 +149,10 @@ function CodebreakGame({ sessionId }: { sessionId: string }) {
           {startGame.isError && <div className="mt-3"><ErrorMessage message={toApiError(startGame.error).message} /></div>}
         </div>
 
-        <GuessHistory guesses={guesses} codeLength={roundData.codeLength} maxAttempts={roundData.maxAttempts} />
+        <div>
+          <GuessHistory guesses={guesses} codeLength={roundData.codeLength} maxAttempts={roundData.maxAttempts} />
+          <DigitTracker guesses={guesses} />
+        </div>
       </div>
     </Container>
   )
