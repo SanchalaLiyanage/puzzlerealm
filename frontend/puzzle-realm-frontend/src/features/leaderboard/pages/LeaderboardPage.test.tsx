@@ -48,6 +48,18 @@ describe('LeaderboardPage', () => {
     expect(within(mine).getByText('4,320')).toBeInTheDocument()
   })
 
+  it('shows uploaded profile pictures and falls back to the initial for players without one', async () => {
+    const avatarUrl = '/api/v1/players/kasun/avatar?v=1'
+    vi.mocked(leaderboardApi.get).mockResolvedValue(board({ entries: [entry(1, 'Kasun', 900, { avatarUrl }), entry(2, 'Nimali', 800)], topPlayer: entry(1, 'Kasun', 900, { avatarUrl }) }))
+    const { container } = renderRoute(<LeaderboardPage />)
+    await screen.findByRole('table')
+    const images = Array.from(container.querySelectorAll('img'))
+    expect(images.length).toBeGreaterThanOrEqual(2)
+    expect(images.every((img) => img.getAttribute('src') === avatarUrl)).toBe(true)
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(within(rows[1]).getByText('N')).toBeInTheDocument()
+  })
+
   it('highlights the current player when they appear in the table', async () => {
     vi.mocked(leaderboardApi.get).mockResolvedValue(board({ entries: [entry(1, 'Kasun', 900), entry(2, 'Navodi', 800, { currentPlayer: true })] }))
     renderRoute(<LeaderboardPage />)

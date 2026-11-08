@@ -9,5 +9,6 @@ import java.util.List;
  */
 public record LeaderboardResponse(String game, LeaderboardRange range, int page, int size, long totalPlayers, int totalPages,
         List<Entry> entries, Entry topPlayer, Entry me) {
-    public record Entry(Long rank, String displayName, String avatarKey, int level, long totalPoints, boolean currentPlayer) { }
+    /** {@code avatarUrl} is present only for players who uploaded a picture (same-origin, cache-busted); otherwise show the built-in avatarKey avatar. */
+    public record Entry(Long rank, String displayName, String avatarKey, String avatarUrl, int level, long totalPoints, boolean currentPlayer) { }
 }

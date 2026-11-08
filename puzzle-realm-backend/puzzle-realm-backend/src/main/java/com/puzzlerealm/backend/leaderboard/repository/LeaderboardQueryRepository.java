@@ -19,7 +19,8 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class LeaderboardQueryRepository {
-    public record Row(long rank, UUID playerId, String displayName, String avatarKey, int level, long totalPoints) { }
+    /** {@code username} and {@code avatarUpdatedAt} only build the picture URL; the username is never serialised on its own. */
+    public record Row(long rank, UUID playerId, String displayName, String avatarKey, String username, Instant avatarUpdatedAt, int level, long totalPoints) { }
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -43,7 +44,7 @@ public class LeaderboardQueryRepository {
     private static String ranked(LeaderboardGame game, Instant since) {
         return "WITH totals AS (SELECT a.player_id, SUM(a.points) AS total_points, MAX(a.awarded_at) AS last_awarded_at FROM score_awards a WHERE " + where(game, since)
                 + " GROUP BY a.player_id), board AS (SELECT ROW_NUMBER() OVER (ORDER BY t.total_points DESC, t.last_awarded_at ASC, t.player_id ASC) AS board_rank,"
-                + " t.player_id, p.display_name, p.avatar_key, p.level, t.total_points FROM totals t JOIN player_profiles p ON p.id = t.player_id)";
+                + " t.player_id, p.display_name, p.avatar_key, p.avatar_updated_at, u.username, p.level, t.total_points FROM totals t JOIN player_profiles p ON p.id = t.player_id JOIN users u ON u.id = p.user_id)";
     }
 
     private static String where(LeaderboardGame game, Instant since) {
@@ -62,6 +63,8 @@ public class LeaderboardQueryRepository {
     }
 
     private static Row map(ResultSet rs) throws SQLException {
-        return new Row(rs.getLong("board_rank"), rs.getObject("player_id", UUID.class), rs.getString("display_name"), rs.getString("avatar_key"), rs.getInt("level"), rs.getLong("total_points"));
+        Timestamp avatarUpdatedAt = rs.getTimestamp("avatar_updated_at");
+        return new Row(rs.getLong("board_rank"), rs.getObject("player_id", UUID.class), rs.getString("display_name"), rs.getString("avatar_key"),
+                rs.getString("username"), avatarUpdatedAt == null ? null : avatarUpdatedAt.toInstant(), rs.getInt("level"), rs.getLong("total_points"));
     }
 }
