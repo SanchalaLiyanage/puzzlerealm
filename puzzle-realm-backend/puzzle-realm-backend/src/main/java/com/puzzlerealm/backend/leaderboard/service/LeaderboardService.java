@@ -40,11 +40,16 @@ public class LeaderboardService {
         List<Entry> entries = board.page(game, since, size, (long) page * size).stream().map(r -> entry(r, me.getId())).toList();
         Entry top = page == 0 && !entries.isEmpty() ? entries.get(0) : board.page(game, since, 1, 0).stream().findFirst().map(r -> entry(r, me.getId())).orElse(null);
         Entry mine = board.forPlayer(game, since, me.getId()).map(r -> entry(r, me.getId()))
-                .orElseGet(() -> new Entry(null, me.getDisplayName(), me.getAvatarKey(), me.getLevel(), 0, true));
+                .orElseGet(() -> new Entry(null, me.getDisplayName(), me.getAvatarKey(), avatarUrl(me.getUser().getUsername(), me.getAvatarUpdatedAt()), me.getLevel(), 0, true));
         return new LeaderboardResponse(game == null ? "OVERALL" : game.name(), range, page, size, total, (int) Math.ceil(total / (double) size), entries, top, mine);
     }
 
     private static Entry entry(Row row, UUID me) {
-        return new Entry(row.rank(), row.displayName(), row.avatarKey(), row.level(), row.totalPoints(), row.playerId().equals(me));
+        return new Entry(row.rank(), row.displayName(), row.avatarKey(), avatarUrl(row.username(), row.avatarUpdatedAt()), row.level(), row.totalPoints(), row.playerId().equals(me));
+    }
+
+    /** Same URL shape the profile endpoint returns; the upload time busts the long-lived private cache. Null when no picture was uploaded. */
+    private static String avatarUrl(String username, Instant updatedAt) {
+        return updatedAt == null ? null : "/api/v1/players/" + username + "/avatar?v=" + updatedAt.toEpochMilli();
     }
 }

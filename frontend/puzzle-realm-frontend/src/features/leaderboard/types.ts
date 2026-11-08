@@ -8,6 +8,8 @@ export interface LeaderboardEntry {
   rank: number | null
   displayName: string
   avatarKey: string
+  /** Present only when the player uploaded a picture; otherwise render the built-in avatarKey avatar. */
+  avatarUrl?: string | null
   level: number
   totalPoints: number
   currentPlayer: boolean
