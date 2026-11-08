@@ -25,7 +25,9 @@ export function LeaderboardPage() {
   return (
     <Container className="py-8 sm:py-10">
       <header className="flex items-center gap-4">
-        <Trophy className="size-12 shrink-0 text-gold-400 sm:size-14" strokeWidth={1.5} aria-hidden="true" />
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-gold-400/40 bg-gold-400/10 shadow-[0_0_28px_rgba(245,185,66,0.2)] sm:size-16">
+          <Trophy className="size-8 text-gold-400 sm:size-9" strokeWidth={1.5} aria-hidden="true" />
+        </span>
         <div>
           <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Leaderboard</h1>
           <p className="mt-1 text-slate-300">See the top players, compare your rank, and climb higher!</p>
@@ -44,7 +46,7 @@ export function LeaderboardPage() {
               aria-selected={selected}
               aria-controls="leaderboard-panel"
               onClick={() => selectGame(tab.value)}
-              className={`rounded-xl border px-4 py-3 text-sm font-semibold transition sm:text-base ${selected ? 'border-gold-400/70 bg-gold-400/20 text-gold-300' : 'border-white/15 bg-realm-900/60 text-white hover:bg-white/10'}`}
+              className={`rounded-xl border px-4 py-3 text-sm font-semibold transition sm:text-base ${selected ? 'border-gold-400/70 bg-linear-to-b from-gold-400/25 to-gold-400/10 text-gold-300 shadow-[0_0_22px_rgba(245,185,66,0.18)]' : 'border-white/10 bg-realm-900/60 text-slate-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/10 hover:text-white'}`}
             >
               {tab.label}
             </button>
@@ -78,8 +80,8 @@ export function LeaderboardPage() {
         ) : data && data.totalPlayers === 0 ? (
           <EmptyState icon={Trophy} title="No scores yet" description={`Nobody has scored in ${activeLabel} for this period. Win a round to take the first place.`} />
         ) : data ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            {data.topPlayer && <div className="lg:order-2"><TopPlayerCard player={data.topPlayer} /></div>}
+          <div className={`grid gap-6 transition-opacity lg:grid-cols-[minmax(0,1fr)_20rem] ${isFetching ? 'opacity-70' : ''}`}>
+            {data.topPlayer && <div className="lg:sticky lg:top-6 lg:order-2 lg:self-start"><TopPlayerCard player={data.topPlayer} /></div>}
             <div className="space-y-4 lg:order-1">
               {error && <ErrorMessage message="Could not refresh the rankings. Showing the last loaded results." />}
               {data.entries.length === 0 ? (
