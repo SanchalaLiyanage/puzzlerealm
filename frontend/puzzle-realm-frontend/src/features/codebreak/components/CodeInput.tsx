@@ -9,9 +9,16 @@ interface CodeInputProps {
 }
 
 /** One box per digit with auto-advance, backspace navigation and paste support. */
-export function CodeInput({ digits, onChange, onSubmit, disabled = false, invalid = false }: CodeInputProps) {
+export function CodeInput({
+  digits,
+  onChange,
+  onSubmit,
+  disabled = false,
+  invalid = false,
+}: CodeInputProps) {
   const inputs = useRef<(HTMLInputElement | null)[]>([])
-  const focus = (index: number) => inputs.current[Math.min(Math.max(index, 0), digits.length - 1)]?.focus()
+  const focus = (index: number) =>
+    inputs.current[Math.min(Math.max(index, 0), digits.length - 1)]?.focus()
 
   const setDigit = (index: number, value: string) => {
     const next = [...digits]

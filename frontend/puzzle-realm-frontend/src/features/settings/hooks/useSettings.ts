@@ -8,7 +8,12 @@ export const settingsQueryKey = ['settings'] as const
 /** The signed-in player's saved preferences. Disabled while signed out so public pages never call the API. */
 export function useSettings() {
   const { data: user } = useAuth()
-  return useQuery({ queryKey: settingsQueryKey, queryFn: settingsApi.get, enabled: Boolean(user), staleTime: 5 * 60_000 })
+  return useQuery({
+    queryKey: settingsQueryKey,
+    queryFn: settingsApi.get,
+    enabled: Boolean(user),
+    staleTime: 5 * 60_000,
+  })
 }
 
 /** The server returns the saved document, so the cache is replaced directly with no extra round trip. */
@@ -36,5 +41,7 @@ export function useResetPreferences() {
 }
 
 export function useChangePassword() {
-  return useMutation({ mutationFn: (request: ChangePasswordRequest) => settingsApi.changePassword(request) })
+  return useMutation({
+    mutationFn: (request: ChangePasswordRequest) => settingsApi.changePassword(request),
+  })
 }

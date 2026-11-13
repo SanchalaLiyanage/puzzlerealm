@@ -5,7 +5,7 @@ import java.util.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CodebreakPuzzleRepository extends JpaRepository<CodebreakPuzzle, UUID> {
-  boolean existsByGameRoundId(UUID id);
+    boolean existsByGameRoundId(UUID id);
 
-  Optional<CodebreakPuzzle> findByGameRoundId(UUID id);
+    Optional<CodebreakPuzzle> findByGameRoundId(UUID id);
 }

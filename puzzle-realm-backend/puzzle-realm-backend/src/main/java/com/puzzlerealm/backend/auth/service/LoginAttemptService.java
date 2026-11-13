@@ -48,7 +48,8 @@ public class LoginAttemptService {
         find(identifier).ifPresent(user -> {
             var now = clock.instant();
             if (user.recordFailedLogin(now, maxAttempts, lockDuration)) {
-                events.publishEvent(new AccountLockedEvent(UUID.randomUUID(), user.getId(), user.getLockedUntil(), now));
+                events.publishEvent(
+                        new AccountLockedEvent(UUID.randomUUID(), user.getId(), user.getLockedUntil(), now));
             }
         });
     }

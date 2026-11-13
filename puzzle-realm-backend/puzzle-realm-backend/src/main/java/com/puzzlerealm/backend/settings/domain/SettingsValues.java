@@ -24,10 +24,15 @@ public record SettingsValues(
     /** Names of the groups that differ, e.g. {@code ["appearance","privacy"]}. Used for the audit event; never contains values. */
     public List<String> changedSections(SettingsValues other) {
         List<String> changed = new ArrayList<>();
-        if (textSize != other.textSize || reducedMotion != other.reducedMotion) changed.add("appearance");
-        if (preferredDifficulty != other.preferredDifficulty) changed.add("gameplay");
-        if (rewardAlerts != other.rewardAlerts || leaderboardAlerts != other.leaderboardAlerts || weeklyDigest != other.weeklyDigest) changed.add("notifications");
-        if (showOnLeaderboard != other.showOnLeaderboard) changed.add("privacy");
+        if (textSize != other.textSize || reducedMotion != other.reducedMotion)
+            changed.add("appearance");
+        if (preferredDifficulty != other.preferredDifficulty)
+            changed.add("gameplay");
+        if (rewardAlerts != other.rewardAlerts || leaderboardAlerts != other.leaderboardAlerts
+                || weeklyDigest != other.weeklyDigest)
+            changed.add("notifications");
+        if (showOnLeaderboard != other.showOnLeaderboard)
+            changed.add("privacy");
         return changed;
     }
 }

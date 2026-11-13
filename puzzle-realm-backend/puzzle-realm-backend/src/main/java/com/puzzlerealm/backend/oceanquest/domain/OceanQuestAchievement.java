@@ -13,8 +13,16 @@ public enum OceanQuestAchievement {
     private final String title;
     private final String description;
 
-    OceanQuestAchievement(String title, String description) { this.title = title; this.description = description; }
+    OceanQuestAchievement(String title, String description) {
+        this.title = title;
+        this.description = description;
+    }
 
-    public String title() { return title; }
-    public String description() { return description; }
+    public String title() {
+        return title;
+    }
+
+    public String description() {
+        return description;
+    }
 }

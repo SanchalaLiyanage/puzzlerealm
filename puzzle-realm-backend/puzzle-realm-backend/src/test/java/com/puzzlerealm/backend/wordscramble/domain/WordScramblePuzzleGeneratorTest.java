@@ -15,9 +15,12 @@ import org.junit.jupiter.api.Test;
 class WordScramblePuzzleGeneratorTest {
     private static final WordScrambleProperties RULES = new WordScrambleProperties(null, null, null);
 
-    private WordScramblePuzzleGenerator generator(long seed) { return new WordScramblePuzzleGenerator(new WordDictionary(), RULES, new Random(seed)); }
+    private WordScramblePuzzleGenerator generator(long seed) {
+        return new WordScramblePuzzleGenerator(new WordDictionary(), RULES, new Random(seed));
+    }
 
-    @Test void generatesWordsWithinEachDifficultyLengthRange() {
+    @Test
+    void generatesWordsWithinEachDifficultyLengthRange() {
         var generator = generator(7);
         for (int i = 0; i < 100; i++) {
             assertTrue(between(generator.generate(Difficulty.EASY).answer().length(), 3, 4));
@@ -26,7 +29,8 @@ class WordScramblePuzzleGeneratorTest {
         }
     }
 
-    @Test void everyScrambleIsADifferentPermutationOfTheSameLettersAndFrequencies() {
+    @Test
+    void everyScrambleIsADifferentPermutationOfTheSameLettersAndFrequencies() {
         WordDictionary dictionary = new WordDictionary();
         for (long seed = 0; seed < 25; seed++) {
             var generator = new WordScramblePuzzleGenerator(dictionary, RULES, new Random(seed));
@@ -38,8 +42,10 @@ class WordScramblePuzzleGeneratorTest {
         }
     }
 
-    @Test void preservesRepeatedLetters() {
-        var generator = new WordScramblePuzzleGenerator(new WordDictionary(List.of("balloon")), new WordScrambleProperties(null, null, null), new Random(2));
+    @Test
+    void preservesRepeatedLetters() {
+        var generator = new WordScramblePuzzleGenerator(new WordDictionary(List.of("balloon")),
+                new WordScrambleProperties(null, null, null), new Random(2));
         String scrambled = generator.generate(Difficulty.HARD).scrambledLetters();
         assertEquals("ablnloo".length(), scrambled.length());
         assertEquals(sorted("balloon"), sorted(scrambled));
@@ -47,21 +53,27 @@ class WordScramblePuzzleGeneratorTest {
         assertEquals(2, scrambled.chars().filter(c -> c == 'o').count());
     }
 
-    @Test void generationIsDeterministicForTheSameInjectedRandom() {
+    @Test
+    void generationIsDeterministicForTheSameInjectedRandom() {
         assertEquals(generator(42).generate(Difficulty.HARD), generator(42).generate(Difficulty.HARD));
     }
 
-    @Test void failsClearlyWhenNoWordFitsADifficulty() {
-        var onlyEasy = new WordScramblePuzzleGenerator(new WordDictionary(List.of("cup")), RULES, new Random(1));
+    @Test
+    void failsClearlyWhenNoWordFitsADifficulty() {
+        var onlyEasy = new WordScramblePuzzleGenerator(new WordDictionary(List.of("cup")), RULES,
+                new Random(1));
         assertThrows(IllegalStateException.class, () -> onlyEasy.generate(Difficulty.HARD));
     }
 
-    @Test void puzzleRecordDoesNotLeakTheAnswerInItsScrambleField() {
+    @Test
+    void puzzleRecordDoesNotLeakTheAnswerInItsScrambleField() {
         var puzzle = generator(3).generate(Difficulty.MEDIUM);
         assertNotEquals(puzzle.answer(), puzzle.scrambledLetters());
     }
 
-    private static boolean between(int value, int min, int max) { return value >= min && value <= max; }
+    private static boolean between(int value, int min, int max) {
+        return value >= min && value <= max;
+    }
 
     private static String sorted(String value) {
         char[] chars = value.toCharArray();

@@ -6,19 +6,20 @@ import java.time.Instant;
 import java.util.UUID;
 
 public final class FishRescueDtos {
-  private FishRescueDtos() {}
+    private FishRescueDtos() {
+    }
 
-  public record Start(@NotNull UUID gameSessionId) {}
+    public record Start(@NotNull UUID gameSessionId) {
+    }
 
-  public record Answer(@NotNull UUID requestId, @NotNull @PositiveOrZero Integer fishCount) {}
+    public record Answer(@NotNull UUID requestId, @NotNull @PositiveOrZero Integer fishCount) {
+    }
 
-  public record Challenge(
-      UUID challengeId, String imageUrl, FishRescueChallengeStatus status, Instant expiresAt) {}
+    public record Challenge(UUID challengeId, String imageUrl, FishRescueChallengeStatus status,
+            Instant expiresAt) {
+    }
 
-  public record Result(
-      boolean correct,
-      FishRescueChallengeStatus status,
-      boolean recoveryGranted,
-      Instant newDeadlineAt,
-      Integer recoveriesRemaining) {}
+    public record Result(boolean correct, FishRescueChallengeStatus status, boolean recoveryGranted,
+            Instant newDeadlineAt, Integer recoveriesRemaining) {
+    }
 }

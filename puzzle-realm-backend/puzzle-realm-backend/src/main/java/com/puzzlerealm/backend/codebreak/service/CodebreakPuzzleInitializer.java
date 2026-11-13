@@ -15,10 +15,23 @@ public class CodebreakPuzzleInitializer implements GamePuzzleInitializer {
     private final CodebreakPuzzleRepository repository;
     private final SecretCodeGenerator generator;
     private final Clock clock;
-    public CodebreakPuzzleInitializer(CodebreakPuzzleRepository repository, SecretCodeGenerator generator, Clock clock) { this.repository = repository; this.generator = generator; this.clock = clock; }
-    @Override public GameType supportedGameType() { return GameType.CODEBREAK; }
-    @Override public void initializePuzzle(GameRound round, Difficulty difficulty) {
-        if (repository.existsByGameRoundId(round.getId())) throw new IllegalStateException("Puzzle already initialized");
+
+    public CodebreakPuzzleInitializer(CodebreakPuzzleRepository repository, SecretCodeGenerator generator,
+            Clock clock) {
+        this.repository = repository;
+        this.generator = generator;
+        this.clock = clock;
+    }
+
+    @Override
+    public GameType supportedGameType() {
+        return GameType.CODEBREAK;
+    }
+
+    @Override
+    public void initializePuzzle(GameRound round, Difficulty difficulty) {
+        if (repository.existsByGameRoundId(round.getId()))
+            throw new IllegalStateException("Puzzle already initialized");
         int length = difficulty == Difficulty.EASY ? 3 : difficulty == Difficulty.MEDIUM ? 4 : 5;
         repository.save(new CodebreakPuzzle(round.getId(), generator.generate(length), clock.instant()));
     }

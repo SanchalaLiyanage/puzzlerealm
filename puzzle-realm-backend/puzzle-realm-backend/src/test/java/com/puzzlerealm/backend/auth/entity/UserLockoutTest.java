@@ -13,28 +13,36 @@ class UserLockoutTest {
     private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
     private static final Duration LOCK = Duration.ofMinutes(15);
 
-    private User user() { return new User("a@b.c", "alice", "hash", T0); }
+    private User user() {
+        return new User("a@b.c", "alice", "hash", T0);
+    }
 
-    @Test void locksOnlyAfterMaxConsecutiveFailures() {
+    @Test
+    void locksOnlyAfterMaxConsecutiveFailures() {
         User u = user();
-        for (int i = 0; i < 4; i++) assertFalse(u.recordFailedLogin(T0, 5, LOCK));
+        for (int i = 0; i < 4; i++)
+            assertFalse(u.recordFailedLogin(T0, 5, LOCK));
         assertFalse(u.isLocked(T0));
         assertTrue(u.recordFailedLogin(T0, 5, LOCK));
         assertTrue(u.isLocked(T0.plusSeconds(1)));
         assertEquals(T0.plus(LOCK), u.getLockedUntil());
     }
 
-    @Test void lockExpiresAndCounterRestarts() {
+    @Test
+    void lockExpiresAndCounterRestarts() {
         User u = user();
-        for (int i = 0; i < 5; i++) u.recordFailedLogin(T0, 5, LOCK);
+        for (int i = 0; i < 5; i++)
+            u.recordFailedLogin(T0, 5, LOCK);
         Instant later = T0.plus(LOCK).plusSeconds(1);
         assertFalse(u.isLocked(later));
         assertFalse(u.recordFailedLogin(later, 5, LOCK));
     }
 
-    @Test void successfulLoginClearsFailures() {
+    @Test
+    void successfulLoginClearsFailures() {
         User u = user();
-        for (int i = 0; i < 4; i++) u.recordFailedLogin(T0, 5, LOCK);
+        for (int i = 0; i < 4; i++)
+            u.recordFailedLogin(T0, 5, LOCK);
         u.recordSuccessfulLogin(T0);
         assertFalse(u.recordFailedLogin(T0, 5, LOCK));
         assertNull(u.getLockedUntil());

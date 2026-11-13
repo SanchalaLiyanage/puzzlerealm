@@ -29,5 +29,6 @@ public interface PlayerAvatarApi {
 
     @Operation(summary = "A player's profile picture; supports conditional GET via ETag")
     @GetMapping("/{username}/avatar")
-    ResponseEntity<byte[]> read(@PathVariable String username, @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch);
+    ResponseEntity<byte[]> read(@PathVariable String username,
+            @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch);
 }

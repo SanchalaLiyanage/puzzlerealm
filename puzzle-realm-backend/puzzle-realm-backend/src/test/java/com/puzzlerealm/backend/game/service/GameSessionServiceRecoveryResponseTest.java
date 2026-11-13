@@ -30,11 +30,14 @@ class GameSessionServiceRecoveryResponseTest {
     private final UUID profileId = UUID.randomUUID();
     private final GameSessionServiceImpl service = new GameSessionServiceImpl(sessions, player,
             mock(ApplicationEventPublisher.class), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
-            mock(GameRoundLifecycleService.class), mock(RoundFailureService.class), mock(DifficultyRuleBook.class),
+            mock(GameRoundLifecycleService.class), mock(RoundFailureService.class),
+            mock(DifficultyRuleBook.class),
             List.of(), recoveryStatus, 1);
 
-    @Test void activeSessionHasNoRecoveryState() {
-        GameSession session = new GameSession(profileId, GameType.CODEBREAK, Difficulty.EASY, Instant.EPOCH, Instant.EPOCH.plusSeconds(600));
+    @Test
+    void activeSessionHasNoRecoveryState() {
+        GameSession session = new GameSession(profileId, GameType.CODEBREAK, Difficulty.EASY, Instant.EPOCH,
+                Instant.EPOCH.plusSeconds(600));
         stubActive(session);
 
         var response = service.active();
@@ -47,8 +50,10 @@ class GameSessionServiceRecoveryResponseTest {
         assertFalse(response.recovery().reservationInProgress());
     }
 
-    @Test void recoveryPendingSessionExposesPersistedSourceAndAvailability() {
-        GameSession session = new GameSession(profileId, GameType.WORD_SCRAMBLE, Difficulty.EASY, Instant.EPOCH, Instant.EPOCH.plusSeconds(600));
+    @Test
+    void recoveryPendingSessionExposesPersistedSourceAndAvailability() {
+        GameSession session = new GameSession(profileId, GameType.WORD_SCRAMBLE, Difficulty.EASY,
+                Instant.EPOCH, Instant.EPOCH.plusSeconds(600));
         UUID sourceRound = UUID.randomUUID();
         session.offerRecovery(sourceRound);
         stubActive(session);
@@ -62,12 +67,15 @@ class GameSessionServiceRecoveryResponseTest {
         assertEquals(1, response.recovery().recoveriesRemaining());
     }
 
-    @Test void recoveryIsNotOfferedWhileAReservationIsInProgress() {
-        GameSession session = new GameSession(profileId, GameType.CODEBREAK, Difficulty.EASY, Instant.EPOCH, Instant.EPOCH.plusSeconds(600));
+    @Test
+    void recoveryIsNotOfferedWhileAReservationIsInProgress() {
+        GameSession session = new GameSession(profileId, GameType.CODEBREAK, Difficulty.EASY, Instant.EPOCH,
+                Instant.EPOCH.plusSeconds(600));
         UUID sourceRound = UUID.randomUUID();
         session.offerRecovery(sourceRound);
         stubActive(session);
-        when(recoveryStatus.forSourceRound(sourceRound)).thenReturn(new RecoveryStatusSource.Snapshot(null, null, true));
+        when(recoveryStatus.forSourceRound(sourceRound))
+                .thenReturn(new RecoveryStatusSource.Snapshot(null, null, true));
 
         var response = service.active();
 
@@ -75,8 +83,10 @@ class GameSessionServiceRecoveryResponseTest {
         assertTrue(response.recovery().reservationInProgress());
     }
 
-    @Test void readingAnOverdueSessionDoesNotBypassTimeoutLifecycle() {
-        GameSession session = new GameSession(profileId, GameType.CODEBREAK, Difficulty.EASY, Instant.EPOCH, Instant.EPOCH);
+    @Test
+    void readingAnOverdueSessionDoesNotBypassTimeoutLifecycle() {
+        GameSession session = new GameSession(profileId, GameType.CODEBREAK, Difficulty.EASY, Instant.EPOCH,
+                Instant.EPOCH);
         when(player.id()).thenReturn(profileId);
         when(sessions.findByIdAndPlayerId(session.getId(), profileId)).thenReturn(Optional.of(session));
 
@@ -88,6 +98,7 @@ class GameSessionServiceRecoveryResponseTest {
     private void stubActive(GameSession session) {
         when(player.id()).thenReturn(profileId);
         when(sessions.findTopByPlayerIdAndStatusInOrderByStartedAtDesc(profileId,
-                List.of(GameSessionStatus.ACTIVE, GameSessionStatus.RECOVERY_PENDING))).thenReturn(Optional.of(session));
+                List.of(GameSessionStatus.ACTIVE, GameSessionStatus.RECOVERY_PENDING)))
+                .thenReturn(Optional.of(session));
     }
 }

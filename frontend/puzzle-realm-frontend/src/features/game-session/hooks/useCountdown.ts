@@ -5,7 +5,11 @@ import { useEffect, useState } from 'react'
  * captured when the deadline was fetched) keeps the display honest on skewed clocks.
  * This is display only: the backend enforces the real deadline.
  */
-export function useCountdown(deadlineAt: string | undefined, clockOffsetMs = 0, tickMs = 250): number {
+export function useCountdown(
+  deadlineAt: string | undefined,
+  clockOffsetMs = 0,
+  tickMs = 250,
+): number {
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {

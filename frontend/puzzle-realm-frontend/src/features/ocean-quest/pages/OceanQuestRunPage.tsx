@@ -30,7 +30,10 @@ function RunScreen({ runId }: { runId: string }) {
   const [value, setValue] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const [breakdown, setBreakdown] = useState<{ challengeId: string; breakdown: ScoreBreakdown } | null>(null)
+  const [breakdown, setBreakdown] = useState<{
+    challengeId: string
+    breakdown: ScoreBreakdown
+  } | null>(null)
   const pendingRequest = useRef<{ count: number; id: string } | null>(null)
   const requestedFor = useRef(-1)
 
@@ -49,7 +52,10 @@ function RunScreen({ runId }: { runId: string }) {
   const seen = dismissed ?? baseline ?? 0
   const outcome = run && run.results.length > seen ? run.results[seen] : null
 
-  const ensure = useMutation({ mutationFn: () => oceanQuestApi.challenge(runId), onSuccess: setRun })
+  const ensure = useMutation({
+    mutationFn: () => oceanQuestApi.challenge(runId),
+    onSuccess: setRun,
+  })
 
   const wantsChallenge = Boolean(run && run.status === 'ACTIVE' && run.needsChallenge && !outcome)
   const finished = run?.finishedChallenges ?? 0
@@ -102,7 +108,9 @@ function RunScreen({ runId }: { runId: string }) {
         // Keep the same requestId so a retry can never be counted twice.
         setFormError('Cannot reach the server. Your answer is kept; submit again to retry.')
       } else {
-        setFormError(problem.status === 400 ? 'Enter a whole number between 0 and 999.' : problem.message)
+        setFormError(
+          problem.status === 400 ? 'Enter a whole number between 0 and 999.' : problem.message,
+        )
       }
     },
   })
@@ -115,16 +123,26 @@ function RunScreen({ runId }: { runId: string }) {
   function submit() {
     if (!challenge) return
     const parsed = parseFishCount(value)
-    if (parsed.value === null) { setFormError(parsed.message); return }
+    if (parsed.value === null) {
+      setFormError(parsed.message)
+      return
+    }
     setFormError(null)
-    if (pendingRequest.current?.count !== parsed.value) pendingRequest.current = { count: parsed.value, id: crypto.randomUUID() }
+    if (pendingRequest.current?.count !== parsed.value)
+      pendingRequest.current = { count: parsed.value, id: crypto.randomUUID() }
     answer.mutate({ id: challenge.id, count: parsed.value, requestId: pendingRequest.current.id })
   }
 
   if (runQuery.isLoading) {
     return (
       <Container className="py-24 text-center">
-        <p role="status" aria-label="Loading mission" className="inline-flex items-center gap-3 text-slate-300"><LoadingSpinner /> Preparing your dive…</p>
+        <p
+          role="status"
+          aria-label="Loading mission"
+          className="inline-flex items-center gap-3 text-slate-300"
+        >
+          <LoadingSpinner /> Preparing your dive…
+        </p>
       </Container>
     )
   }
@@ -134,11 +152,29 @@ function RunScreen({ runId }: { runId: string }) {
     return (
       <Container className="py-16">
         <div className="mx-auto max-w-lg space-y-4 text-center">
-          <h1 className="font-display text-3xl font-bold text-white">{notFound ? 'Mission not found' : 'Something went wrong'}</h1>
-          <ErrorMessage message={notFound ? 'This mission does not exist or belongs to another player.' : toApiError(runQuery.error).message} />
+          <h1 className="font-display text-3xl font-bold text-white">
+            {notFound ? 'Mission not found' : 'Something went wrong'}
+          </h1>
+          <ErrorMessage
+            message={
+              notFound
+                ? 'This mission does not exist or belongs to another player.'
+                : toApiError(runQuery.error).message
+            }
+          />
           <div className="flex justify-center gap-3">
-            {!notFound && <button type="button" className={buttonStyles('outline', 'md')} onClick={() => runQuery.refetch()}>Try again</button>}
-            <Link to="/games/ocean-quest" className={buttonStyles('primary', 'md')}>Back to missions</Link>
+            {!notFound && (
+              <button
+                type="button"
+                className={buttonStyles('outline', 'md')}
+                onClick={() => runQuery.refetch()}
+              >
+                Try again
+              </button>
+            )}
+            <Link to="/games/ocean-quest" className={buttonStyles('primary', 'md')}>
+              Back to missions
+            </Link>
           </div>
         </div>
       </Container>
@@ -156,7 +192,10 @@ function RunScreen({ runId }: { runId: string }) {
           challenge={outcome}
           breakdown={breakdown?.challengeId === outcome.id ? breakdown.breakdown : null}
           lastOne={lastOne}
-          onContinue={() => { setNotice(null); setDismissed(seen + 1) }}
+          onContinue={() => {
+            setNotice(null)
+            setDismissed(seen + 1)
+          }}
         />
       ) : run.status !== 'ACTIVE' ? (
         <ResultsScreen
@@ -174,18 +213,39 @@ function RunScreen({ runId }: { runId: string }) {
           error={formError}
           pending={answer.isPending}
           value={value}
-          onValue={(v) => { setValue(v); setFormError(null) }}
+          onValue={(v) => {
+            setValue(v)
+            setFormError(null)
+          }}
           onSubmit={submit}
         />
       ) : (
         <div className="mt-16 text-center">
           {ensure.isError ? (
             <div className="mx-auto max-w-md space-y-4">
-              <ErrorMessage message={toApiError(ensure.error).status === 503 ? 'The fish-counting service is not answering right now. Your mission is safe; try again in a moment.' : toApiError(ensure.error).message} />
-              <button type="button" className={buttonStyles('primary', 'md')} onClick={() => ensure.mutate()}>Try again</button>
+              <ErrorMessage
+                message={
+                  toApiError(ensure.error).status === 503
+                    ? 'The fish-counting service is not answering right now. Your mission is safe; try again in a moment.'
+                    : toApiError(ensure.error).message
+                }
+              />
+              <button
+                type="button"
+                className={buttonStyles('primary', 'md')}
+                onClick={() => ensure.mutate()}
+              >
+                Try again
+              </button>
             </div>
           ) : (
-            <p role="status" aria-label="Fetching picture" className="inline-flex items-center gap-3 text-slate-300"><LoadingSpinner /> Casting the net…</p>
+            <p
+              role="status"
+              aria-label="Fetching picture"
+              className="inline-flex items-center gap-3 text-slate-300"
+            >
+              <LoadingSpinner /> Casting the net…
+            </p>
           )}
         </div>
       )}

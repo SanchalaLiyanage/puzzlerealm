@@ -5,5 +5,5 @@ import java.util.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface FishRescueAttemptRepository extends JpaRepository<FishRescueAttempt, UUID> {
-  Optional<FishRescueAttempt> findByChallengeIdAndRequestId(UUID c, UUID r);
+    Optional<FishRescueAttempt> findByChallengeIdAndRequestId(UUID c, UUID r);
 }

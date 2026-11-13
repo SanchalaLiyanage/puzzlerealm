@@ -39,6 +39,8 @@ describe('socialErrorMessage', () => {
   it('maps known codes, falls back for unknown ones and ignores a missing code', () => {
     expect(socialLogin.socialErrorMessage(null)).toBeNull()
     expect(socialLogin.socialErrorMessage('email_in_use')).toMatch(/already exists/i)
-    expect(socialLogin.socialErrorMessage('<script>')).toBe(socialLogin.socialErrorMessage('failed'))
+    expect(socialLogin.socialErrorMessage('<script>')).toBe(
+      socialLogin.socialErrorMessage('failed'),
+    )
   })
 })

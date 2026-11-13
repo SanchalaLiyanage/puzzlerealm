@@ -9,11 +9,19 @@ import com.puzzlerealm.backend.fishrescue.config.RecoveryRewardProperties;
 import java.util.random.RandomGenerator;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-@Configuration @EnableScheduling
-@EnableConfigurationProperties({FishGameApiProperties.class, RecoveryRewardProperties.class, com.puzzlerealm.backend.oceanquest.config.OceanQuestProperties.class,com.puzzlerealm.backend.wordscramble.config.WordScrambleProperties.class})
+@Configuration
+@EnableScheduling
+@EnableConfigurationProperties({ FishGameApiProperties.class, RecoveryRewardProperties.class,
+        com.puzzlerealm.backend.oceanquest.config.OceanQuestProperties.class,
+        com.puzzlerealm.backend.wordscramble.config.WordScrambleProperties.class })
 public class ClockConfig {
     @Bean
-    Clock clock() { return Clock.systemUTC(); }
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
     @Bean
-    RandomGenerator wordScrambleRandom() { return RandomGenerator.getDefault(); }
+    RandomGenerator wordScrambleRandom() {
+        return RandomGenerator.getDefault();
+    }
 }

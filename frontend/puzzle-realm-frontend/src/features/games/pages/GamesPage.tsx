@@ -5,7 +5,8 @@ import { buttonStyles } from '../../../components/ui/buttonStyles'
 import { PageIntro } from '../../../components/ui/PageIntro'
 import { games } from '../catalog'
 
-const destination = (id: string) => (id === 'fish-rescue' ? '/about' : id === 'ocean-quest' ? '/games/ocean-quest' : '/play')
+const destination = (id: string) =>
+  id === 'fish-rescue' ? '/about' : id === 'ocean-quest' ? '/games/ocean-quest' : '/play'
 
 export function GamesPage() {
   return (
@@ -23,10 +24,14 @@ export function GamesPage() {
             className={`lift flex flex-col rounded-3xl border glass p-7 ${accent.border} ${accent.glow}`}
           >
             <div className="flex items-center justify-between">
-              <span className={`grid size-14 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10 ${accent.text}`}>
+              <span
+                className={`grid size-14 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10 ${accent.text}`}
+              >
                 <Icon className="size-7" aria-hidden="true" />
               </span>
-              <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-slate-300">{kind}</span>
+              <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-slate-300">
+                {kind}
+              </span>
             </div>
 
             <h2 className="mt-6 font-display text-2xl font-bold text-white">{name}</h2>
@@ -35,7 +40,11 @@ export function GamesPage() {
             <ol className="mt-6 space-y-3 text-sm text-slate-300">
               {howItWorks.map((step, index) => (
                 <li key={step} className="flex gap-3">
-                  <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-white/5 text-xs font-bold ${accent.text}`}>{index + 1}</span>
+                  <span
+                    className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-white/5 text-xs font-bold ${accent.text}`}
+                  >
+                    {index + 1}
+                  </span>
                   {step}
                 </li>
               ))}
@@ -53,7 +62,12 @@ export function GamesPage() {
             )}
 
             <Link to={destination(id)} className={buttonStyles('outline', 'md', 'mt-8 w-fit')}>
-              {id === 'fish-rescue' ? 'See how recovery works' : id === 'ocean-quest' ? 'Start diving' : 'Play now'} <ArrowRight className="size-4" aria-hidden="true" />
+              {id === 'fish-rescue'
+                ? 'See how recovery works'
+                : id === 'ocean-quest'
+                  ? 'Start diving'
+                  : 'Play now'}{' '}
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </article>
         ))}

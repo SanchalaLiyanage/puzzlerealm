@@ -19,7 +19,8 @@ class OceanQuestScoringTest {
     private final MissionDefinition coral = props.mission("CORAL_FRONTIER");
     private final MissionDefinition abyss = props.mission("ABYSSAL_DEPTHS");
 
-    @Test void defaultsMatchTheAssignmentMissions() {
+    @Test
+    void defaultsMatchTheAssignmentMissions() {
         assertEquals(3, props.missions().size());
         assertEquals(5, coral.challengeCount());
         assertEquals(7, props.mission("TWILIGHT_CURRENT").challengeCount());
@@ -28,7 +29,8 @@ class OceanQuestScoringTest {
         assertThrows(IllegalArgumentException.class, () -> props.mission("NOPE"));
     }
 
-    @Test void instantAnswerOnFirstTryEarnsFullBonuses() {
+    @Test
+    void instantAnswerOnFirstTryEarnsFullBonuses() {
         var b = OceanQuestScoring.score(coral, Duration.ofSeconds(45), 1, 0, 5);
         assertEquals(100, b.base());
         assertEquals(50, b.timeBonus());
@@ -37,19 +39,22 @@ class OceanQuestScoringTest {
         assertEquals(170, b.total());
     }
 
-    @Test void bonusesShrinkWithTimeAttemptsAndStreakIsCapped() {
+    @Test
+    void bonusesShrinkWithTimeAttemptsAndStreakIsCapped() {
         var slow = OceanQuestScoring.score(coral, Duration.ZERO, 3, 0, 5);
         assertEquals(100, slow.total());
         assertEquals(25, OceanQuestScoring.score(coral, Duration.ofSeconds(45), 1, 100, 5).streakBonus());
         assertEquals(0, OceanQuestScoring.score(abyss, Duration.ofSeconds(25), 1, 0, 5).attemptBonus()); // one attempt only
     }
 
-    @Test void timeFractionIsClamped() {
+    @Test
+    void timeFractionIsClamped() {
         assertEquals(1.0, OceanQuestScoring.remainingFraction(coral, Duration.ofMinutes(5)));
         assertEquals(0.0, OceanQuestScoring.remainingFraction(coral, Duration.ofSeconds(-3)));
     }
 
-    @Test void runPassesAtSixtyPercentAccuracyAndFreesItsActiveSlot() {
+    @Test
+    void runPassesAtSixtyPercentAccuracyAndFreesItsActiveSlot() {
         var run = new OceanQuestRun(UUID.randomUUID(), "CORAL_FRONTIER", 5, Instant.EPOCH);
         run.recordClosed(true, 100, 0.6, Instant.EPOCH);
         run.recordClosed(false, 0, 0.6, Instant.EPOCH);
@@ -62,7 +67,8 @@ class OceanQuestScoringTest {
         assertEquals(1, run.getBestStreak());
     }
 
-    @Test void runFailsBelowThresholdAndStreakResetsOnMiss() {
+    @Test
+    void runFailsBelowThresholdAndStreakResetsOnMiss() {
         var run = new OceanQuestRun(UUID.randomUUID(), "CORAL_FRONTIER", 2, Instant.EPOCH);
         run.recordClosed(true, 50, 0.6, Instant.EPOCH);
         run.recordClosed(false, 0, 0.6, Instant.EPOCH);

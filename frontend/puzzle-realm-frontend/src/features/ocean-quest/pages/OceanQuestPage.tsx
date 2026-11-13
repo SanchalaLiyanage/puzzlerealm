@@ -11,21 +11,39 @@ import fishArt from '../../../assets/landing/art-fish.jpg'
 import { oceanQuestApi } from '../api/oceanQuestApi'
 import { runRoute } from '../logic/routes'
 import { MissionCard } from '../components/MissionCard'
-import { AchievementsPanel, HistoryPanel, LeaderboardPanel, StatsPanel } from '../components/ProgressPanels'
+import {
+  AchievementsPanel,
+  HistoryPanel,
+  LeaderboardPanel,
+  StatsPanel,
+} from '../components/ProgressPanels'
 import type { Mission } from '../types'
 
-
 const steps = [
-  { icon: Eye, title: 'Study the picture', text: 'Each challenge is a live image from the Fish API. Count the fish carefully.' },
-  { icon: Hourglass, title: 'Beat the clock', text: 'The server owns every deadline. Faster, cleaner answers earn more points.' },
+  {
+    icon: Eye,
+    title: 'Study the picture',
+    text: 'Each challenge is a live image from the Fish API. Count the fish carefully.',
+  },
+  {
+    icon: Hourglass,
+    title: 'Beat the clock',
+    text: 'The server owns every deadline. Faster, cleaner answers earn more points.',
+  },
   { icon: Layers, title: 'Dive deeper', text: 'Clear a mission to unlock the next, deeper one.' },
 ]
 
 export function OceanQuestPage() {
   const navigate = useNavigate()
-  const missions = useQuery({ queryKey: ['ocean-quest', 'missions'], queryFn: oceanQuestApi.missions })
+  const missions = useQuery({
+    queryKey: ['ocean-quest', 'missions'],
+    queryFn: oceanQuestApi.missions,
+  })
   const stats = useQuery({ queryKey: ['ocean-quest', 'stats'], queryFn: oceanQuestApi.stats })
-  const history = useQuery({ queryKey: ['ocean-quest', 'history'], queryFn: () => oceanQuestApi.history() })
+  const history = useQuery({
+    queryKey: ['ocean-quest', 'history'],
+    queryFn: () => oceanQuestApi.history(),
+  })
   const start = useMutation({
     mutationFn: (mission: Mission) => oceanQuestApi.start(mission.code),
     onSuccess: (run) => navigate(runRoute(run.id)),
@@ -54,7 +72,9 @@ export function OceanQuestPage() {
               <Icon className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-semibold text-white">{i + 1}. {title}</p>
+              <p className="font-semibold text-white">
+                {i + 1}. {title}
+              </p>
               <p className="mt-1 text-sm text-slate-300">{text}</p>
             </div>
           </li>
@@ -62,15 +82,32 @@ export function OceanQuestPage() {
       </ol>
 
       <section aria-labelledby="missions-heading" className="mt-12">
-        <h2 id="missions-heading" className="mb-5 flex items-center gap-4 font-display text-2xl font-bold text-white">
+        <h2
+          id="missions-heading"
+          className="mb-5 flex items-center gap-4 font-display text-2xl font-bold text-white"
+        >
           Choose your dive <span className="h-0.5 w-12 rounded bg-gold-400" aria-hidden="true" />
         </h2>
-        {start.isError && <div className="mb-4"><ErrorMessage message={toApiError(start.error).message} /></div>}
-        {missions.isLoading && <p role="status" className="flex items-center gap-3 text-slate-300"><LoadingSpinner /> Charting the waters…</p>}
+        {start.isError && (
+          <div className="mb-4">
+            <ErrorMessage message={toApiError(start.error).message} />
+          </div>
+        )}
+        {missions.isLoading && (
+          <p role="status" className="flex items-center gap-3 text-slate-300">
+            <LoadingSpinner /> Charting the waters…
+          </p>
+        )}
         {missions.isError && (
           <div className="space-y-3">
             <ErrorMessage message={toApiError(missions.error).message} />
-            <button type="button" className={buttonStyles('outline', 'md')} onClick={() => missions.refetch()}>Try again</button>
+            <button
+              type="button"
+              className={buttonStyles('outline', 'md')}
+              onClick={() => missions.refetch()}
+            >
+              Try again
+            </button>
           </div>
         )}
         {missions.data && (
@@ -80,7 +117,9 @@ export function OceanQuestPage() {
                 key={mission.code}
                 mission={mission}
                 pending={start.isPending}
-                onStart={(m) => (m.activeRunId ? navigate(runRoute(m.activeRunId)) : start.mutate(m))}
+                onStart={(m) =>
+                  m.activeRunId ? navigate(runRoute(m.activeRunId)) : start.mutate(m)
+                }
               />
             ))}
           </div>
@@ -89,7 +128,11 @@ export function OceanQuestPage() {
 
       {missions.data && (
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          {stats.data ? <StatsPanel stats={stats.data} /> : <div className="glass min-h-40 rounded-3xl" aria-hidden="true" />}
+          {stats.data ? (
+            <StatsPanel stats={stats.data} />
+          ) : (
+            <div className="glass min-h-40 rounded-3xl" aria-hidden="true" />
+          )}
           <LeaderboardPanel missions={missions.data} />
           {stats.data && <AchievementsPanel stats={stats.data} />}
           <HistoryPanel entries={history.data ?? []} />

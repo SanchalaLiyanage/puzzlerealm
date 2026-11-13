@@ -9,19 +9,46 @@ import { LeaderboardPage } from './LeaderboardPage'
 
 vi.mock('../api/leaderboardApi')
 
-const entry = (rank: number, name: string, points: number, over: Partial<LeaderboardEntry> = {}): LeaderboardEntry => ({
-  rank, displayName: name, avatarKey: 'default', level: 10 + (5 - rank), totalPoints: points, currentPlayer: false, ...over,
+const entry = (
+  rank: number,
+  name: string,
+  points: number,
+  over: Partial<LeaderboardEntry> = {},
+): LeaderboardEntry => ({
+  rank,
+  displayName: name,
+  avatarKey: 'default',
+  level: 10 + (5 - rank),
+  totalPoints: points,
+  currentPlayer: false,
+  ...over,
 })
 
 const me = entry(12, 'Navodi', 4320, { level: 12, currentPlayer: true })
 
 const board = (over: Partial<Board> = {}): Board => ({
-  game: 'OVERALL', range: 'MONTHLY', page: 0, size: 10, totalPlayers: 12, totalPages: 2,
-  entries: [entry(1, 'Kasun', 12560), entry(2, 'Nimali', 11920), entry(3, 'Dilan', 11460), entry(4, 'Sewmini', 10980)],
-  topPlayer: entry(1, 'Kasun', 12560), me, ...over,
+  game: 'OVERALL',
+  range: 'MONTHLY',
+  page: 0,
+  size: 10,
+  totalPlayers: 12,
+  totalPages: 2,
+  entries: [
+    entry(1, 'Kasun', 12560),
+    entry(2, 'Nimali', 11920),
+    entry(3, 'Dilan', 11460),
+    entry(4, 'Sewmini', 10980),
+  ],
+  topPlayer: entry(1, 'Kasun', 12560),
+  me,
+  ...over,
 })
 
-const httpError = (status: number) => new AxiosError('failed', String(status), undefined, undefined, { status, data: {} } as AxiosResponse)
+const httpError = (status: number) =>
+  new AxiosError('failed', String(status), undefined, undefined, {
+    status,
+    data: {},
+  } as AxiosResponse)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -50,7 +77,12 @@ describe('LeaderboardPage', () => {
 
   it('shows uploaded profile pictures and falls back to the initial for players without one', async () => {
     const avatarUrl = '/api/v1/players/kasun/avatar?v=1'
-    vi.mocked(leaderboardApi.get).mockResolvedValue(board({ entries: [entry(1, 'Kasun', 900, { avatarUrl }), entry(2, 'Nimali', 800)], topPlayer: entry(1, 'Kasun', 900, { avatarUrl }) }))
+    vi.mocked(leaderboardApi.get).mockResolvedValue(
+      board({
+        entries: [entry(1, 'Kasun', 900, { avatarUrl }), entry(2, 'Nimali', 800)],
+        topPlayer: entry(1, 'Kasun', 900, { avatarUrl }),
+      }),
+    )
     const { container } = renderRoute(<LeaderboardPage />)
     await screen.findByRole('table')
     const images = Array.from(container.querySelectorAll('img'))
@@ -61,10 +93,16 @@ describe('LeaderboardPage', () => {
   })
 
   it('highlights the current player when they appear in the table', async () => {
-    vi.mocked(leaderboardApi.get).mockResolvedValue(board({ entries: [entry(1, 'Kasun', 900), entry(2, 'Navodi', 800, { currentPlayer: true })] }))
+    vi.mocked(leaderboardApi.get).mockResolvedValue(
+      board({
+        entries: [entry(1, 'Kasun', 900), entry(2, 'Navodi', 800, { currentPlayer: true })],
+      }),
+    )
     renderRoute(<LeaderboardPage />)
     const table = await screen.findByRole('table')
-    const current = within(table).getAllByRole('row').filter((r) => r.getAttribute('aria-current') === 'true')
+    const current = within(table)
+      .getAllByRole('row')
+      .filter((r) => r.getAttribute('aria-current') === 'true')
     expect(current).toHaveLength(1)
     expect(within(current[0]).getByText('Navodi')).toBeInTheDocument()
   })
@@ -73,18 +111,44 @@ describe('LeaderboardPage', () => {
     const user = userEvent.setup()
     renderRoute(<LeaderboardPage />)
     await screen.findByRole('table')
-    expect(leaderboardApi.get).toHaveBeenLastCalledWith({ game: 'OVERALL', range: 'MONTHLY', page: 0, size: 10 })
+    expect(leaderboardApi.get).toHaveBeenLastCalledWith({
+      game: 'OVERALL',
+      range: 'MONTHLY',
+      page: 0,
+      size: 10,
+    })
     expect(screen.getByRole('tab', { name: 'Overall' })).toHaveAttribute('aria-selected', 'true')
 
     await user.click(screen.getByRole('tab', { name: 'Word Scramble' }))
-    await waitFor(() => expect(leaderboardApi.get).toHaveBeenLastCalledWith({ game: 'WORD_SCRAMBLE', range: 'MONTHLY', page: 0, size: 10 }))
-    expect(screen.getByRole('tab', { name: 'Word Scramble' })).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() =>
+      expect(leaderboardApi.get).toHaveBeenLastCalledWith({
+        game: 'WORD_SCRAMBLE',
+        range: 'MONTHLY',
+        page: 0,
+        size: 10,
+      }),
+    )
+    expect(screen.getByRole('tab', { name: 'Word Scramble' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
 
     await user.click(screen.getByRole('tab', { name: 'Ocean Quest' }))
-    await waitFor(() => expect(leaderboardApi.get).toHaveBeenLastCalledWith(expect.objectContaining({ game: 'OCEAN_QUEST' })))
+    await waitFor(() =>
+      expect(leaderboardApi.get).toHaveBeenLastCalledWith(
+        expect.objectContaining({ game: 'OCEAN_QUEST' }),
+      ),
+    )
 
     await user.selectOptions(screen.getByLabelText(/time range/i), 'WEEKLY')
-    await waitFor(() => expect(leaderboardApi.get).toHaveBeenLastCalledWith({ game: 'OCEAN_QUEST', range: 'WEEKLY', page: 0, size: 10 }))
+    await waitFor(() =>
+      expect(leaderboardApi.get).toHaveBeenLastCalledWith({
+        game: 'OCEAN_QUEST',
+        range: 'WEEKLY',
+        page: 0,
+        size: 10,
+      }),
+    )
   })
 
   it('pages through results and returns to the first page when a filter changes', async () => {
@@ -94,10 +158,16 @@ describe('LeaderboardPage', () => {
     expect(screen.getByRole('button', { name: /previous/i })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: /next/i }))
-    await waitFor(() => expect(leaderboardApi.get).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 })))
+    await waitFor(() =>
+      expect(leaderboardApi.get).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 })),
+    )
 
     await user.click(screen.getByRole('tab', { name: 'Codebreak' }))
-    await waitFor(() => expect(leaderboardApi.get).toHaveBeenLastCalledWith(expect.objectContaining({ game: 'CODEBREAK', page: 0 })))
+    await waitFor(() =>
+      expect(leaderboardApi.get).toHaveBeenLastCalledWith(
+        expect.objectContaining({ game: 'CODEBREAK', page: 0 }),
+      ),
+    )
   })
 
   it('disables Next on the last page', async () => {
@@ -108,7 +178,15 @@ describe('LeaderboardPage', () => {
   })
 
   it('shows an empty state without a fake showcase when nobody has scored', async () => {
-    vi.mocked(leaderboardApi.get).mockResolvedValue(board({ totalPlayers: 0, totalPages: 0, entries: [], topPlayer: null, me: { ...me, rank: null, totalPoints: 0 } }))
+    vi.mocked(leaderboardApi.get).mockResolvedValue(
+      board({
+        totalPlayers: 0,
+        totalPages: 0,
+        entries: [],
+        topPlayer: null,
+        me: { ...me, rank: null, totalPoints: 0 },
+      }),
+    )
     renderRoute(<LeaderboardPage />)
     expect(await screen.findByText('No scores yet')).toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: /top player/i })).not.toBeInTheDocument()
@@ -116,7 +194,9 @@ describe('LeaderboardPage', () => {
   })
 
   it('shows the player as unranked when they have no points in the window', async () => {
-    vi.mocked(leaderboardApi.get).mockResolvedValue(board({ me: { ...me, rank: null, totalPoints: 0 } }))
+    vi.mocked(leaderboardApi.get).mockResolvedValue(
+      board({ me: { ...me, rank: null, totalPoints: 0 } }),
+    )
     renderRoute(<LeaderboardPage />)
     const mine = await screen.findByRole('region', { name: /your ranking/i })
     expect(within(mine).getByText('Unranked')).toBeInTheDocument()

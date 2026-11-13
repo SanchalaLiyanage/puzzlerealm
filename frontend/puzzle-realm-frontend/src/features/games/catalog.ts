@@ -30,7 +30,11 @@ export const games: GameDefinition[] = [
       'Submit a guess and learn which digits are in the right position and which exist elsewhere.',
       'Solve it before you run out of attempts or time.',
     ],
-    accent: { text: 'text-sky-300', border: 'border-sky-400/40', glow: 'hover:shadow-[0_0_40px_rgba(14,165,233,0.18)]' },
+    accent: {
+      text: 'text-sky-300',
+      border: 'border-sky-400/40',
+      glow: 'hover:shadow-[0_0_40px_rgba(14,165,233,0.18)]',
+    },
     rules: [
       { difficulty: 'Easy', detail: '3 digits · 8 attempts' },
       { difficulty: 'Medium', detail: '4 digits · 7 attempts' },
@@ -49,7 +53,11 @@ export const games: GameDefinition[] = [
       'Submit your answer within the attempt limit and the clock.',
       'Faster, cleaner solves earn more points.',
     ],
-    accent: { text: 'text-amber-300', border: 'border-amber-400/40', glow: 'hover:shadow-[0_0_40px_rgba(245,158,11,0.18)]' },
+    accent: {
+      text: 'text-amber-300',
+      border: 'border-amber-400/40',
+      glow: 'hover:shadow-[0_0_40px_rgba(245,158,11,0.18)]',
+    },
     rules: [
       { difficulty: 'Easy', detail: '3–4 letters · 5 attempts · 2:00' },
       { difficulty: 'Medium', detail: '5–6 letters · 4 attempts · 1:30' },
@@ -67,7 +75,11 @@ export const games: GameDefinition[] = [
       'Each picture comes from the external Fish API; count the fish before the server clock runs out.',
       'Clear a mission to unlock the next and climb the leaderboard.',
     ],
-    accent: { text: 'text-cyan-300', border: 'border-cyan-400/40', glow: 'hover:shadow-[0_0_40px_rgba(34,211,238,0.2)]' },
+    accent: {
+      text: 'text-cyan-300',
+      border: 'border-cyan-400/40',
+      glow: 'hover:shadow-[0_0_40px_rgba(34,211,238,0.2)]',
+    },
     rules: [
       { difficulty: 'Easy', detail: '5 pictures · 3 tries · 0:45 each' },
       { difficulty: 'Medium', detail: '7 pictures · 2 tries · 0:35 each' },
@@ -85,7 +97,11 @@ export const games: GameDefinition[] = [
       'Count the fish in the image supplied by an external service.',
       'A correct answer can grant you extra time.',
     ],
-    accent: { text: 'text-cyan-300', border: 'border-cyan-400/40', glow: 'hover:shadow-[0_0_40px_rgba(34,211,238,0.2)]' },
+    accent: {
+      text: 'text-cyan-300',
+      border: 'border-cyan-400/40',
+      glow: 'hover:shadow-[0_0_40px_rgba(34,211,238,0.2)]',
+    },
   },
 ]
 

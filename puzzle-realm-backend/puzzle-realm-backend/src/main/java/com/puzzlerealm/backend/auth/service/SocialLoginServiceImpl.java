@@ -83,7 +83,8 @@ public class SocialLoginServiceImpl implements SocialLoginService {
             throw new SocialLoginException(Reason.ACCOUNT_DISABLED);
         }
         events.publishEvent(new UserLoggedInEvent(UUID.randomUUID(), user.getId(), now));
-        return AuthenticatedUser.of(user.getId(), user.getEmail(), user.getPasswordHash(), user.isEnabled(), user.getRole().name());
+        return AuthenticatedUser.of(user.getId(), user.getEmail(), user.getPasswordHash(), user.isEnabled(),
+                user.getRole().name());
     }
 
     private User register(SocialProfile profile, Instant now) {
@@ -130,8 +131,10 @@ public class SocialLoginServiceImpl implements SocialLoginService {
 
     /** Usernames are {@code [a-z0-9_]{3,32}}, matching what password registration accepts. */
     static String sanitise(String raw) {
-        if (raw == null) return "";
-        String cleaned = raw.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("^_+|_+$", "");
+        if (raw == null)
+            return "";
+        String cleaned = raw.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_")
+                .replaceAll("^_+|_+$", "");
         return cleaned.length() > BASE_USERNAME ? cleaned.substring(0, BASE_USERNAME) : cleaned;
     }
 }

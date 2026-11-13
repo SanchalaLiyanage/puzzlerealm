@@ -24,7 +24,8 @@ public class PlayerAvatarServiceImpl implements PlayerAvatarService {
     private final CurrentUserProvider current;
     private final Clock clock;
 
-    public PlayerAvatarServiceImpl(PlayerProfileRepository profiles, PlayerAvatarRepository avatars, CurrentUserProvider current, Clock clock) {
+    public PlayerAvatarServiceImpl(PlayerProfileRepository profiles, PlayerAvatarRepository avatars,
+            CurrentUserProvider current, Clock clock) {
         this.profiles = profiles;
         this.avatars = avatars;
         this.current = current;
@@ -39,8 +40,10 @@ public class PlayerAvatarServiceImpl implements PlayerAvatarService {
         Instant now = clock.instant();
         String hash = sha256(bytes);
         PlayerAvatar avatar = avatars.findById(profile.getId()).orElse(null);
-        if (avatar == null) avatars.save(new PlayerAvatar(profile.getId(), accepted.contentType(), bytes, hash, now));
-        else avatar.replace(accepted.contentType(), bytes, hash, now);
+        if (avatar == null)
+            avatars.save(new PlayerAvatar(profile.getId(), accepted.contentType(), bytes, hash, now));
+        else
+            avatar.replace(accepted.contentType(), bytes, hash, now);
         profile.markAvatarUploaded(now);
         return PlayerIdentityServiceImpl.toResponse(profile);
     }
@@ -57,13 +60,16 @@ public class PlayerAvatarServiceImpl implements PlayerAvatarService {
     @Override
     @Transactional(readOnly = true)
     public AvatarContent read(String username) {
-        PlayerProfile profile = profiles.findByUserUsername(username.toLowerCase(Locale.ROOT)).orElseThrow(() -> new ResourceNotFoundException("Avatar was not found"));
-        PlayerAvatar avatar = avatars.findById(profile.getId()).orElseThrow(() -> new ResourceNotFoundException("Avatar was not found"));
+        PlayerProfile profile = profiles.findByUserUsername(username.toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ResourceNotFoundException("Avatar was not found"));
+        PlayerAvatar avatar = avatars.findById(profile.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Avatar was not found"));
         return new AvatarContent(avatar.getData(), avatar.getContentType(), "\"" + avatar.getSha256() + "\"");
     }
 
     private PlayerProfile ownProfile() {
-        return profiles.findByUserId(current.userId()).orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
+        return profiles.findByUserId(current.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
     }
 
     private static String sha256(byte[] bytes) {

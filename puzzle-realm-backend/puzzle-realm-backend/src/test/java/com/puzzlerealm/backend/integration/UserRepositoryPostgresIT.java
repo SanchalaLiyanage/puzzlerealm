@@ -13,12 +13,16 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 @SpringBootTest
 class UserRepositoryPostgresIT extends PostgresIntegrationTestSupport {
-    @Autowired UserRepository users;
+    @Autowired
+    UserRepository users;
 
-    @Test void persistsAndEnforcesUniqueEmailConstraint() {
-        User first = users.saveAndFlush(new User("postgres-it@example.test", "postgres-it", "hash", Instant.EPOCH));
+    @Test
+    void persistsAndEnforcesUniqueEmailConstraint() {
+        User first = users
+                .saveAndFlush(new User("postgres-it@example.test", "postgres-it", "hash", Instant.EPOCH));
         assertEquals(first.getId(), users.findByEmail("postgres-it@example.test").orElseThrow().getId());
         assertThrows(DataIntegrityViolationException.class,
-                () -> users.saveAndFlush(new User("postgres-it@example.test", "another-user", "hash", Instant.EPOCH)));
+                () -> users.saveAndFlush(
+                        new User("postgres-it@example.test", "another-user", "hash", Instant.EPOCH)));
     }
 }

@@ -22,23 +22,32 @@ import org.springframework.test.web.servlet.MockMvc;
 /** The controller is a thin adapter over {@link GameSessionService}; this checks the HTTP security contract. */
 @WebMvcTest(GameSessionController.class)
 class GameSessionTimeoutSecurityTest {
-    @Autowired MockMvc mvc;
-    @MockBean GameSessionService games;
+    @Autowired
+    MockMvc mvc;
+    @MockBean
+    GameSessionService games;
     private final UUID sessionId = UUID.randomUUID();
 
-    @Test void unauthenticatedTimeoutIsRejected() throws Exception {
-        mvc.perform(post("/api/v1/game-sessions/{id}/round/timeout", sessionId).with(csrf())).andExpect(status().isUnauthorized());
+    @Test
+    void unauthenticatedTimeoutIsRejected() throws Exception {
+        mvc.perform(post("/api/v1/game-sessions/{id}/round/timeout", sessionId).with(csrf()))
+                .andExpect(status().isUnauthorized());
     }
 
-    @Test void missingCsrfIsRejected() throws Exception {
-        mvc.perform(post("/api/v1/game-sessions/{id}/round/timeout", sessionId).with(user("player"))).andExpect(status().isForbidden());
+    @Test
+    void missingCsrfIsRejected() throws Exception {
+        mvc.perform(post("/api/v1/game-sessions/{id}/round/timeout", sessionId).with(user("player")))
+                .andExpect(status().isForbidden());
     }
 
-    @Test void authenticatedCsrfRequestDelegatesToTheService() throws Exception {
-        when(games.timeout(sessionId)).thenReturn(new TimeoutResponse(GameSessionStatus.ACTIVE, GameRoundStatus.ACTIVE, 3,
-                Instant.EPOCH, Instant.EPOCH, false));
+    @Test
+    void authenticatedCsrfRequestDelegatesToTheService() throws Exception {
+        when(games.timeout(sessionId))
+                .thenReturn(new TimeoutResponse(GameSessionStatus.ACTIVE, GameRoundStatus.ACTIVE, 3,
+                        Instant.EPOCH, Instant.EPOCH, false));
 
-        mvc.perform(post("/api/v1/game-sessions/{id}/round/timeout", sessionId).with(user("player")).with(csrf()))
+        mvc.perform(
+                post("/api/v1/game-sessions/{id}/round/timeout", sessionId).with(user("player")).with(csrf()))
                 .andExpect(status().isOk());
 
         verify(games).timeout(sessionId);

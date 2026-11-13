@@ -17,5 +17,7 @@ public interface GamePuzzleInitializer {
     void initializePuzzle(GameRound round, Difficulty difficulty);
 
     /** Game-specific round length; empty means "use the shared DifficultyRuleBook default". */
-    default Optional<Duration> roundDuration(Difficulty difficulty) { return Optional.empty(); }
+    default Optional<Duration> roundDuration(Difficulty difficulty) {
+        return Optional.empty();
+    }
 }

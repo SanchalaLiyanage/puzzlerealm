@@ -28,16 +28,22 @@ public class WordDictionary {
 
     private final List<String> words;
 
-    public WordDictionary() { this(load()); }
+    public WordDictionary() {
+        this(load());
+    }
 
-    public WordDictionary(List<String> candidates) { this.words = List.copyOf(validate(candidates)); }
+    public WordDictionary(List<String> candidates) {
+        this.words = List.copyOf(validate(candidates));
+    }
 
     /** Words whose length is within {@code [minLength, maxLength]}, in dictionary order. */
     public List<String> wordsWithLength(int minLength, int maxLength) {
         return words.stream().filter(w -> w.length() >= minLength && w.length() <= maxLength).toList();
     }
 
-    public int size() { return words.size(); }
+    public int size() {
+        return words.size();
+    }
 
     static List<String> validate(List<String> candidates) {
         List<String> normalized = new ArrayList<>(candidates.size());
@@ -45,12 +51,18 @@ public class WordDictionary {
         Map<String, String> byLetters = new HashMap<>();
         for (String raw : candidates) {
             String word = raw.trim().toLowerCase(Locale.ROOT);
-            if (!word.matches("[a-z]+")) throw new IllegalStateException("Dictionary word must contain only letters: " + raw);
-            if (word.length() < MIN_LENGTH || word.length() > MAX_LENGTH) throw new IllegalStateException("Dictionary word has unsupported length: " + word);
-            if (word.chars().distinct().count() < 2) throw new IllegalStateException("Dictionary word needs two distinct letters: " + word);
-            if (!seen.add(word)) throw new IllegalStateException("Duplicate dictionary word: " + word);
+            if (!word.matches("[a-z]+"))
+                throw new IllegalStateException("Dictionary word must contain only letters: " + raw);
+            if (word.length() < MIN_LENGTH || word.length() > MAX_LENGTH)
+                throw new IllegalStateException("Dictionary word has unsupported length: " + word);
+            if (word.chars().distinct().count() < 2)
+                throw new IllegalStateException("Dictionary word needs two distinct letters: " + word);
+            if (!seen.add(word))
+                throw new IllegalStateException("Duplicate dictionary word: " + word);
             String clash = byLetters.putIfAbsent(signature(word), word);
-            if (clash != null) throw new IllegalStateException("Ambiguous dictionary words (anagrams): " + clash + " / " + word);
+            if (clash != null)
+                throw new IllegalStateException(
+                        "Ambiguous dictionary words (anagrams): " + clash + " / " + word);
             normalized.add(word);
         }
         return normalized;
@@ -63,8 +75,10 @@ public class WordDictionary {
     }
 
     private static List<String> load() {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ClassPathResource(RESOURCE).getInputStream(), StandardCharsets.UTF_8))) {
-            return reader.lines().map(String::trim).filter(line -> !line.isEmpty() && !line.startsWith("#")).toList();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new ClassPathResource(RESOURCE).getInputStream(), StandardCharsets.UTF_8))) {
+            return reader.lines().map(String::trim).filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                    .toList();
         } catch (IOException ex) {
             throw new UncheckedIOException("Unable to read " + RESOURCE, ex);
         }

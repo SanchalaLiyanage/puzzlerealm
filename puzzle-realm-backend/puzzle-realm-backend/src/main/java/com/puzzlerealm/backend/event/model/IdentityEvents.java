@@ -8,14 +8,18 @@ import java.util.UUID;
  * addresses, only the opaque account id, so the audit trail cannot leak secrets.
  */
 public final class IdentityEvents {
-    private IdentityEvents() { }
+    private IdentityEvents() {
+    }
 
     /** A new account and its player profile were created. */
-    public record UserRegisteredEvent(UUID eventId, UUID userId, UUID playerId, Instant occurredAt) { }
+    public record UserRegisteredEvent(UUID eventId, UUID userId, UUID playerId, Instant occurredAt) {
+    }
 
     /** Credentials were verified and a new session was established. */
-    public record UserLoggedInEvent(UUID eventId, UUID userId, Instant occurredAt) { }
+    public record UserLoggedInEvent(UUID eventId, UUID userId, Instant occurredAt) {
+    }
 
     /** Too many consecutive failed logins temporarily locked the account. */
-    public record AccountLockedEvent(UUID eventId, UUID userId, Instant lockedUntil, Instant occurredAt) { }
+    public record AccountLockedEvent(UUID eventId, UUID userId, Instant lockedUntil, Instant occurredAt) {
+    }
 }

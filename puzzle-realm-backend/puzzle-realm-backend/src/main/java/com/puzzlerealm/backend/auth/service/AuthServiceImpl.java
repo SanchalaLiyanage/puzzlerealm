@@ -40,8 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthServiceImpl implements AuthService {
     /** One message for every registration conflict, so the response does not reveal which field clashed. */
-    static final String REGISTRATION_REJECTED =
-            "Registration could not be completed. Check your details, or sign in if you already have an account.";
+    static final String REGISTRATION_REJECTED = "Registration could not be completed. Check your details, or sign in if you already have an account.";
 
     private final UserRepository users;
     private final PlayerProfileRepository profiles;
@@ -53,8 +52,10 @@ public class AuthServiceImpl implements AuthService {
     private final ApplicationEventPublisher events;
     private final HttpSessionSecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
 
-    public AuthServiceImpl(UserRepository users, PlayerProfileRepository profiles, PasswordEncoder encoder, Clock clock,
-            AuthenticationManager manager, SessionAuthenticationStrategy sessions, LoginAttemptService attempts,
+    public AuthServiceImpl(UserRepository users, PlayerProfileRepository profiles, PasswordEncoder encoder,
+            Clock clock,
+            AuthenticationManager manager, SessionAuthenticationStrategy sessions,
+            LoginAttemptService attempts,
             ApplicationEventPublisher events) {
         this.users = users;
         this.profiles = profiles;
@@ -78,7 +79,8 @@ public class AuthServiceImpl implements AuthService {
         try {
             User user = users.saveAndFlush(new User(email, username, encoder.encode(req.password()), now));
             PlayerProfile profile = profiles.save(new PlayerProfile(user, now));
-            events.publishEvent(new UserRegisteredEvent(UUID.randomUUID(), user.getId(), profile.getId(), now));
+            events.publishEvent(
+                    new UserRegisteredEvent(UUID.randomUUID(), user.getId(), profile.getId(), now));
             return response(user, profile);
         } catch (DataIntegrityViolationException race) {
             // Two concurrent sign-ups with the same email or username: the unique constraint wins, same generic answer.
@@ -94,7 +96,8 @@ public class AuthServiceImpl implements AuthService {
             throw new BadCredentialsException("Invalid credentials");
         }
         try {
-            Authentication auth = manager.authenticate(new UsernamePasswordAuthenticationToken(identifier, req.password()));
+            Authentication auth = manager
+                    .authenticate(new UsernamePasswordAuthenticationToken(identifier, req.password()));
             sessions.onAuthentication(auth, request, response);
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(auth);
@@ -115,7 +118,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse me() {
-        User user = users.findById(currentUserId()).orElseThrow(() -> new UsernameNotFoundException("Account not found"));
+        User user = users.findById(currentUserId())
+                .orElseThrow(() -> new UsernameNotFoundException("Account not found"));
         return response(user, profile(user.getId()));
     }
 
@@ -133,14 +137,17 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private UUID currentUserId() {
-        return ((AuthenticatedUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).id();
+        return ((AuthenticatedUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .id();
     }
 
     private PlayerProfile profile(UUID userId) {
-        return profiles.findByUserId(userId).orElseThrow(() -> new UsernameNotFoundException("Player profile not found"));
+        return profiles.findByUserId(userId)
+                .orElseThrow(() -> new UsernameNotFoundException("Player profile not found"));
     }
 
     private AuthResponse response(User u, PlayerProfile p) {
-        return new AuthResponse(u.getId(), u.getUsername(), u.getEmail(), p.getId(), p.getDisplayName(), u.getRole());
+        return new AuthResponse(u.getId(), u.getUsername(), u.getEmail(), p.getId(), p.getDisplayName(),
+                u.getRole());
     }
 }

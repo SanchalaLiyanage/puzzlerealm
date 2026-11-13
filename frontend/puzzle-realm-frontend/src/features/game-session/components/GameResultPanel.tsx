@@ -33,7 +33,16 @@ function Row({ label, value }: { label: string; value: number }) {
 }
 
 /** End-of-round screen shared by every puzzle: outcome, server-computed score breakdown and next actions. */
-export function GameResultPanel({ outcome, winTitle, winMessage, lossMessage, completion, children, onPlayAgain, playAgainPending }: GameResultPanelProps) {
+export function GameResultPanel({
+  outcome,
+  winTitle,
+  winMessage,
+  lossMessage,
+  completion,
+  children,
+  onPlayAgain,
+  playAgainPending,
+}: GameResultPanelProps) {
   const won = outcome === 'won'
   const Icon = won ? PartyPopper : Frown
 
@@ -42,7 +51,10 @@ export function GameResultPanel({ outcome, winTitle, winMessage, lossMessage, co
       aria-labelledby="result-heading"
       className={`glass rounded-3xl p-8 text-center ${won ? 'shadow-[0_0_60px_-10px_rgba(245,185,66,0.35)]' : ''}`}
     >
-      <Icon className={`mx-auto size-12 ${won ? 'text-gold-400' : 'text-slate-400'}`} aria-hidden="true" />
+      <Icon
+        className={`mx-auto size-12 ${won ? 'text-gold-400' : 'text-slate-400'}`}
+        aria-hidden="true"
+      />
       <h2 id="result-heading" className="mt-4 font-display text-3xl font-extrabold text-white">
         {won ? winTitle : 'Round over'}
       </h2>
@@ -62,11 +74,20 @@ export function GameResultPanel({ outcome, winTitle, winMessage, lossMessage, co
       )}
 
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-        <button type="button" onClick={onPlayAgain} disabled={playAgainPending} className={buttonStyles('primary', 'lg')}>
+        <button
+          type="button"
+          onClick={onPlayAgain}
+          disabled={playAgainPending}
+          className={buttonStyles('primary', 'lg')}
+        >
           <RotateCcw className="size-4" aria-hidden="true" /> Play again
         </button>
-        <Link to="/play" className={buttonStyles('outline', 'lg')}>Change difficulty</Link>
-        <Link to="/dashboard" className={buttonStyles('ghost', 'lg')}>Dashboard</Link>
+        <Link to="/play" className={buttonStyles('outline', 'lg')}>
+          Change difficulty
+        </Link>
+        <Link to="/dashboard" className={buttonStyles('ghost', 'lg')}>
+          Dashboard
+        </Link>
       </div>
     </section>
   )

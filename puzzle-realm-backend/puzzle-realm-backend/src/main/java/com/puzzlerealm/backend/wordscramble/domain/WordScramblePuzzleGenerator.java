@@ -18,7 +18,8 @@ public class WordScramblePuzzleGenerator {
     private final WordScrambleProperties rules;
     private final RandomGenerator random;
 
-    public WordScramblePuzzleGenerator(WordDictionary dictionary, WordScrambleProperties rules, RandomGenerator random) {
+    public WordScramblePuzzleGenerator(WordDictionary dictionary, WordScrambleProperties rules,
+            RandomGenerator random) {
         this.dictionary = Objects.requireNonNull(dictionary);
         this.rules = Objects.requireNonNull(rules);
         this.random = Objects.requireNonNull(random);
@@ -27,7 +28,8 @@ public class WordScramblePuzzleGenerator {
     public WordScramblePuzzle generate(Difficulty difficulty) {
         var tier = rules.forDifficulty(difficulty);
         List<String> pool = dictionary.wordsWithLength(tier.minLength(), tier.maxLength());
-        if (pool.isEmpty()) throw new IllegalStateException("No words configured for " + difficulty);
+        if (pool.isEmpty())
+            throw new IllegalStateException("No words configured for " + difficulty);
         String answer = pool.get(random.nextInt(pool.size()));
         return new WordScramblePuzzle(answer, scramble(answer), difficulty);
     }
@@ -35,11 +37,14 @@ public class WordScramblePuzzleGenerator {
     /** Always returns a permutation of {@code answer} that differs from it. */
     String scramble(String answer) {
         List<Character> letters = new ArrayList<>(answer.length());
-        for (char c : answer.toCharArray()) letters.add(c);
+        for (char c : answer.toCharArray())
+            letters.add(c);
         for (int attempt = 0; attempt < SHUFFLE_ATTEMPTS; attempt++) {
-            for (int i = letters.size() - 1; i > 0; i--) Collections.swap(letters, i, random.nextInt(i + 1));
+            for (int i = letters.size() - 1; i > 0; i--)
+                Collections.swap(letters, i, random.nextInt(i + 1));
             String candidate = join(letters);
-            if (!candidate.equals(answer)) return candidate;
+            if (!candidate.equals(answer))
+                return candidate;
         }
         // Practically unreachable, but guarantees termination: swap the first letter with a different one.
         for (int i = 1; i < letters.size(); i++) {

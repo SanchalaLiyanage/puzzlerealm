@@ -10,7 +10,12 @@ export interface DataExport {
 }
 
 /** Everything the app holds about the signed-in player that is visible to them. Never includes credentials. */
-export function buildDataExport(user: AuthUser, profile: PlayerIdentity | undefined, settings: PlayerSettings | undefined, now: Date = new Date()): DataExport {
+export function buildDataExport(
+  user: AuthUser,
+  profile: PlayerIdentity | undefined,
+  settings: PlayerSettings | undefined,
+  now: Date = new Date(),
+): DataExport {
   return {
     exportedAt: now.toISOString(),
     account: { username: user.username, email: user.email, role: user.role },
@@ -30,7 +35,9 @@ export function exportFileName(username: string, now: Date = new Date()): string
 
 /** Hands the browser a file to save; nothing is sent to a server. */
 export function downloadJson(data: unknown, fileName: string) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+  )
   const link = document.createElement('a')
   link.href = url
   link.download = fileName

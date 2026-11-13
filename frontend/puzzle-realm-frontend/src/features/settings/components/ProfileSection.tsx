@@ -20,7 +20,13 @@ interface ProfileSectionProps {
 }
 
 /** Identity edits save on their own (they touch the profile, not the preferences document). */
-export function ProfileSection({ displayName, avatarKey, avatarUrl, username, email }: ProfileSectionProps) {
+export function ProfileSection({
+  displayName,
+  avatarKey,
+  avatarUrl,
+  username,
+  email,
+}: ProfileSectionProps) {
   const update = useUpdateProfile()
   const [name, setName] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<string | null>(null)
@@ -36,27 +42,53 @@ export function ProfileSection({ displayName, avatarKey, avatarUrl, username, em
     setSaved(false)
     update.mutate(
       { displayName: currentName.trim(), avatarKey: currentAvatar },
-      { onSuccess: () => { setName(null); setAvatar(null); setSaved(true) } },
+      {
+        onSuccess: () => {
+          setName(null)
+          setAvatar(null)
+          setSaved(true)
+        },
+      },
     )
   }
 
   return (
-    <SettingsSection id="profile" icon={UserRound} title="Profile" description="How other players see you on leaderboards and in the app.">
+    <SettingsSection
+      id="profile"
+      icon={UserRound}
+      title="Profile"
+      description="How other players see you on leaderboards and in the app."
+    >
       <form
         noValidate
-        onSubmit={(event) => { event.preventDefault(); submit() }}
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
+        }}
         className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)]"
       >
         <div className="flex items-center gap-4 lg:flex-col lg:items-start">
-          <PlayerAvatar name={currentName.trim() || displayName} avatarKey={currentAvatar} imageUrl={avatarUrl} size="lg" />
-          <p className="text-sm text-slate-400">@{username}<br />{email}</p>
+          <PlayerAvatar
+            name={currentName.trim() || displayName}
+            avatarKey={currentAvatar}
+            imageUrl={avatarUrl}
+            size="lg"
+          />
+          <p className="text-sm text-slate-400">
+            @{username}
+            <br />
+            {email}
+          </p>
         </div>
 
         <div className="space-y-5">
           <TextField
             label="Display name"
             value={currentName}
-            onChange={(value) => { setName(value); setSaved(false) }}
+            onChange={(value) => {
+              setName(value)
+              setSaved(false)
+            }}
             maxLength={DISPLAY_NAME_MAX + 8}
             autoComplete="nickname"
             error={dirty ? validation : null}
@@ -68,7 +100,17 @@ export function ProfileSection({ displayName, avatarKey, avatarUrl, username, em
             <div className="mt-2 flex flex-wrap gap-3">
               {AVATARS.map(({ key, label }) => (
                 <label key={key} className="cursor-pointer">
-                  <input type="radio" name="avatar" value={key} checked={currentAvatar === key} onChange={() => { setAvatar(key); setSaved(false) }} className="peer sr-only" />
+                  <input
+                    type="radio"
+                    name="avatar"
+                    value={key}
+                    checked={currentAvatar === key}
+                    onChange={() => {
+                      setAvatar(key)
+                      setSaved(false)
+                    }}
+                    className="peer sr-only"
+                  />
                   <span className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/15 p-3 text-xs font-semibold text-slate-300 transition peer-checked:border-gold-400 peer-checked:bg-gold-400/10 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-gold-400 hover:bg-white/5">
                     <PlayerAvatar name={currentName.trim() || displayName} avatarKey={key} />
                     {label}
@@ -80,10 +122,16 @@ export function ProfileSection({ displayName, avatarKey, avatarUrl, username, em
 
           {update.error && <ErrorMessage message={toApiError(update.error).message} />}
           <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" disabled={!dirty || Boolean(validation) || update.isPending} className={buttonStyles('primary', 'md')}>
+            <button
+              type="submit"
+              disabled={!dirty || Boolean(validation) || update.isPending}
+              className={buttonStyles('primary', 'md')}
+            >
               {update.isPending && <LoadingSpinner />} Save profile
             </button>
-            <p role="status" aria-live="polite" className="text-sm text-emerald-300 empty:hidden">{saved ? 'Profile updated.' : ''}</p>
+            <p role="status" aria-live="polite" className="text-sm text-emerald-300 empty:hidden">
+              {saved ? 'Profile updated.' : ''}
+            </p>
           </div>
         </div>
       </form>

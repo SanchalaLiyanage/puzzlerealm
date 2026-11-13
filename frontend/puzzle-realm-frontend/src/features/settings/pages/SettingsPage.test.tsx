@@ -12,7 +12,16 @@ vi.mock('../api/settingsApi')
 vi.mock('../../player/api/playerApi')
 vi.mock('../../auth/hooks/useAuth', () => ({
   authQueryKey: ['auth', 'me'],
-  useAuth: () => ({ data: { userId: 'u1', username: 'sam', email: 'sam@example.com', playerId: 'p1', displayName: 'Sam', role: 'PLAYER' } }),
+  useAuth: () => ({
+    data: {
+      userId: 'u1',
+      username: 'sam',
+      email: 'sam@example.com',
+      playerId: 'p1',
+      displayName: 'Sam',
+      role: 'PLAYER',
+    },
+  }),
 }))
 
 const settings = (over: Partial<PlayerSettings> = {}): PlayerSettings => ({
@@ -24,14 +33,22 @@ const settings = (over: Partial<PlayerSettings> = {}): PlayerSettings => ({
   ...over,
 })
 
-const httpError = (status: number, data: object = {}) => new AxiosError('failed', String(status), undefined, undefined, { status, data } as AxiosResponse)
+const httpError = (status: number, data: object = {}) =>
+  new AxiosError('failed', String(status), undefined, undefined, { status, data } as AxiosResponse)
 
 beforeEach(() => {
   vi.resetAllMocks()
   document.documentElement.removeAttribute('style')
   document.documentElement.removeAttribute('data-reduced-motion')
   vi.mocked(settingsApi.get).mockResolvedValue(settings())
-  vi.mocked(playerApi.me).mockResolvedValue({ playerId: 'p1', username: 'sam', displayName: 'Sam', avatarKey: 'default', level: 3, experiencePoints: 1200 })
+  vi.mocked(playerApi.me).mockResolvedValue({
+    playerId: 'p1',
+    username: 'sam',
+    displayName: 'Sam',
+    avatarKey: 'default',
+    level: 3,
+    experiencePoints: 1200,
+  })
 })
 
 const renderPage = async () => {
@@ -41,10 +58,23 @@ const renderPage = async () => {
 
 describe('SettingsPage preferences', () => {
   it('shows every section with the saved values', async () => {
-    vi.mocked(settingsApi.get).mockResolvedValue(settings({ gameplay: { preferredDifficulty: 'HARD' }, notifications: { rewardAlerts: false, leaderboardAlerts: true, weeklyDigest: true } }))
+    vi.mocked(settingsApi.get).mockResolvedValue(
+      settings({
+        gameplay: { preferredDifficulty: 'HARD' },
+        notifications: { rewardAlerts: false, leaderboardAlerts: true, weeklyDigest: true },
+      }),
+    )
     await renderPage()
 
-    for (const name of ['Profile', 'Appearance', 'Gameplay', 'Notifications', 'Privacy', 'Security', 'Your data']) {
+    for (const name of [
+      'Profile',
+      'Appearance',
+      'Gameplay',
+      'Notifications',
+      'Privacy',
+      'Security',
+      'Your data',
+    ]) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('radio', { name: 'Hard' })).toBeChecked()
@@ -57,7 +87,11 @@ describe('SettingsPage preferences', () => {
 
   it('collects edits into one save of the whole document', async () => {
     const user = userEvent.setup()
-    const saved = settings({ gameplay: { preferredDifficulty: 'MEDIUM' }, privacy: { showOnLeaderboard: false }, updatedAt: '2026-06-10T12:00:00Z' })
+    const saved = settings({
+      gameplay: { preferredDifficulty: 'MEDIUM' },
+      privacy: { showOnLeaderboard: false },
+      updatedAt: '2026-06-10T12:00:00Z',
+    })
     vi.mocked(settingsApi.save).mockResolvedValue(saved)
     await renderPage()
 
@@ -114,7 +148,9 @@ describe('SettingsPage preferences', () => {
 
   it('restores defaults only after a confirmation', async () => {
     const user = userEvent.setup()
-    vi.mocked(settingsApi.get).mockResolvedValue(settings({ gameplay: { preferredDifficulty: 'HARD' } }))
+    vi.mocked(settingsApi.get).mockResolvedValue(
+      settings({ gameplay: { preferredDifficulty: 'HARD' } }),
+    )
     vi.mocked(settingsApi.reset).mockResolvedValue(settings({ updatedAt: '2026-06-10T12:00:00Z' }))
     await renderPage()
 
@@ -149,7 +185,14 @@ describe('SettingsPage preferences', () => {
 describe('SettingsPage profile', () => {
   it('saves a new display name and avatar for the signed-in player', async () => {
     const user = userEvent.setup()
-    vi.mocked(playerApi.updateProfile).mockResolvedValue({ playerId: 'p1', username: 'sam', displayName: 'Captain Sam', avatarKey: 'ocean', level: 3, experiencePoints: 1200 })
+    vi.mocked(playerApi.updateProfile).mockResolvedValue({
+      playerId: 'p1',
+      username: 'sam',
+      displayName: 'Captain Sam',
+      avatarKey: 'ocean',
+      level: 3,
+      experiencePoints: 1200,
+    })
     await renderPage()
     const profile = screen.getByRole('region', { name: 'Profile' })
     const save = within(profile).getByRole('button', { name: /save profile/i })
@@ -161,7 +204,12 @@ describe('SettingsPage profile', () => {
     await user.click(within(profile).getByRole('radio', { name: /ocean/i }))
     await user.click(save)
 
-    await waitFor(() => expect(playerApi.updateProfile).toHaveBeenCalledWith({ displayName: 'Captain Sam', avatarKey: 'ocean' }))
+    await waitFor(() =>
+      expect(playerApi.updateProfile).toHaveBeenCalledWith({
+        displayName: 'Captain Sam',
+        avatarKey: 'ocean',
+      }),
+    )
     expect(await within(profile).findByText('Profile updated.')).toBeInTheDocument()
   })
 
@@ -178,7 +226,12 @@ describe('SettingsPage profile', () => {
 })
 
 describe('SettingsPage security', () => {
-  const fill = async (user: ReturnType<typeof userEvent.setup>, current: string, next: string, confirm: string) => {
+  const fill = async (
+    user: ReturnType<typeof userEvent.setup>,
+    current: string,
+    next: string,
+    confirm: string,
+  ) => {
     const security = screen.getByRole('region', { name: 'Security' })
     await user.type(within(security).getByLabelText('Current password'), current)
     await user.type(within(security).getByLabelText('New password'), next)
@@ -191,7 +244,9 @@ describe('SettingsPage security', () => {
     await renderPage()
     const security = await fill(user, 'old-password-1', 'short', 'different')
     await user.click(within(security).getByRole('button', { name: /update password/i }))
-    expect(within(security).getByText(/at least 12 characters/i, { selector: 'p' })).toBeInTheDocument()
+    expect(
+      within(security).getByText(/at least 12 characters/i, { selector: 'p' }),
+    ).toBeInTheDocument()
     expect(within(security).getByText(/do not match/i)).toBeInTheDocument()
     expect(settingsApi.changePassword).not.toHaveBeenCalled()
   })
@@ -200,20 +255,37 @@ describe('SettingsPage security', () => {
     const user = userEvent.setup()
     vi.mocked(settingsApi.changePassword).mockResolvedValue(undefined)
     await renderPage()
-    const security = await fill(user, 'old-password-123', 'a-much-better-pass-1!', 'a-much-better-pass-1!')
+    const security = await fill(
+      user,
+      'old-password-123',
+      'a-much-better-pass-1!',
+      'a-much-better-pass-1!',
+    )
     expect(within(security).getByText('Strong')).toBeInTheDocument()
     await user.click(within(security).getByRole('button', { name: /update password/i }))
 
-    await waitFor(() => expect(settingsApi.changePassword).toHaveBeenCalledWith({ currentPassword: 'old-password-123', newPassword: 'a-much-better-pass-1!' }))
+    await waitFor(() =>
+      expect(settingsApi.changePassword).toHaveBeenCalledWith({
+        currentPassword: 'old-password-123',
+        newPassword: 'a-much-better-pass-1!',
+      }),
+    )
     expect(await within(security).findByText('Password updated.')).toBeInTheDocument()
     expect(within(security).getByLabelText('Current password')).toHaveValue('')
   })
 
   it('reports a wrong current password on that field', async () => {
     const user = userEvent.setup()
-    vi.mocked(settingsApi.changePassword).mockRejectedValue(httpError(400, { code: 'INCORRECT_PASSWORD', detail: 'Your current password is incorrect' }))
+    vi.mocked(settingsApi.changePassword).mockRejectedValue(
+      httpError(400, { code: 'INCORRECT_PASSWORD', detail: 'Your current password is incorrect' }),
+    )
     await renderPage()
-    const security = await fill(user, 'wrong-password-1', 'a-much-better-pass-1!', 'a-much-better-pass-1!')
+    const security = await fill(
+      user,
+      'wrong-password-1',
+      'a-much-better-pass-1!',
+      'a-much-better-pass-1!',
+    )
     await user.click(within(security).getByRole('button', { name: /update password/i }))
     const field = within(security).getByLabelText('Current password')
     await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))

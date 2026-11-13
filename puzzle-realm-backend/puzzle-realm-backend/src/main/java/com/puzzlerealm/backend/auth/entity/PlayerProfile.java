@@ -8,102 +8,96 @@ import java.util.UUID;
 @Entity
 @Table(name = "player_profiles")
 public class PlayerProfile {
-  private static final Set<String> AVATARS = Set.of("default", "coral", "ocean", "star");
-  @Id private UUID id;
+    private static final Set<String> AVATARS = Set.of("default", "coral", "ocean", "star");
+    @Id
+    private UUID id;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
+    @Column(nullable = false, length = 32)
+    private String displayName;
+    @Column(nullable = false, length = 32)
+    private String avatarKey;
+    @Column(nullable = false)
+    private int level;
+    @Column(nullable = false)
+    private long experiencePoints;
+    @Column(nullable = false)
+    private Instant createdAt;
+    @Column(nullable = false)
+    private Instant updatedAt;
+    /** Set while an uploaded picture exists (the bytes live in player_avatars); doubles as the picture's cache version. */
+    @Column
+    private Instant avatarUpdatedAt;
 
-  @OneToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "user_id", nullable = false, unique = true)
-  private User user;
+    protected PlayerProfile() {
+    }
 
-  @Column(nullable = false, length = 32)
-  private String displayName;
+    public void markAvatarUploaded(Instant now) {
+        avatarUpdatedAt = now;
+        updatedAt = now;
+    }
 
-  @Column(nullable = false, length = 32)
-  private String avatarKey;
+    public void clearUploadedAvatar(Instant now) {
+        avatarUpdatedAt = null;
+        updatedAt = now;
+    }
 
-  @Column(nullable = false)
-  private int level;
+    public Instant getAvatarUpdatedAt() {
+        return avatarUpdatedAt;
+    }
 
-  @Column(nullable = false)
-  private long experiencePoints;
+    public PlayerProfile(User user, Instant now) {
+        id = UUID.randomUUID();
+        this.user = user;
+        displayName = user.getUsername();
+        avatarKey = "default";
+        level = 1;
+        experiencePoints = 0;
+        createdAt = now;
+        updatedAt = now;
+    }
 
-  @Column(nullable = false)
-  private Instant createdAt;
+    public void updateIdentity(String displayName, String avatarKey, Instant now) {
+        if (!AVATARS.contains(avatarKey))
+            throw new IllegalArgumentException("Unsupported avatar key");
+        this.displayName = displayName;
+        this.avatarKey = avatarKey;
+        updatedAt = now;
+    }
 
-  @Column(nullable = false)
-  private Instant updatedAt;
+    private static final long XP_PER_LEVEL = 500;
 
-  /**
-   * Set while an uploaded picture exists (the bytes live in player_avatars); doubles as the
-   * picture's cache version.
-   */
-  @Column private Instant avatarUpdatedAt;
+    /** Adds experience from a solved round and derives the level from the running total. */
+    public void awardExperience(long points, Instant now) {
+        if (points <= 0)
+            return;
+        experiencePoints += points;
+        level = (int) (experiencePoints / XP_PER_LEVEL) + 1;
+        updatedAt = now;
+    }
 
-  protected PlayerProfile() {}
+    public UUID getId() {
+        return id;
+    }
 
-  public void markAvatarUploaded(Instant now) {
-    avatarUpdatedAt = now;
-    updatedAt = now;
-  }
+    public User getUser() {
+        return user;
+    }
 
-  public void clearUploadedAvatar(Instant now) {
-    avatarUpdatedAt = null;
-    updatedAt = now;
-  }
+    public String getDisplayName() {
+        return displayName;
+    }
 
-  public Instant getAvatarUpdatedAt() {
-    return avatarUpdatedAt;
-  }
+    public String getAvatarKey() {
+        return avatarKey;
+    }
 
-  public PlayerProfile(User user, Instant now) {
-    id = UUID.randomUUID();
-    this.user = user;
-    displayName = user.getUsername();
-    avatarKey = "default";
-    level = 1;
-    experiencePoints = 0;
-    createdAt = now;
-    updatedAt = now;
-  }
+    public int getLevel() {
+        return level;
+    }
 
-  public void updateIdentity(String displayName, String avatarKey, Instant now) {
-    if (!AVATARS.contains(avatarKey)) throw new IllegalArgumentException("Unsupported avatar key");
-    this.displayName = displayName;
-    this.avatarKey = avatarKey;
-    updatedAt = now;
-  }
-
-  private static final long XP_PER_LEVEL = 500;
-
-  /** Adds experience from a solved round and derives the level from the running total. */
-  public void awardExperience(long points, Instant now) {
-    if (points <= 0) return;
-    experiencePoints += points;
-    level = (int) (experiencePoints / XP_PER_LEVEL) + 1;
-    updatedAt = now;
-  }
-
-  public UUID getId() {
-    return id;
-  }
-
-  public User getUser() {
-    return user;
-  }
-
-  public String getDisplayName() {
-    return displayName;
-  }
-
-  public String getAvatarKey() {
-    return avatarKey;
-  }
-
-  public int getLevel() {
-    return level;
-  }
-
-  public long getExperiencePoints() {
-    return experiencePoints;
-  }
+    public long getExperiencePoints() {
+        return experiencePoints;
+    }
 }

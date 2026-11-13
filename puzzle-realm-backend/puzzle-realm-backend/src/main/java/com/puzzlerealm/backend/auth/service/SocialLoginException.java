@@ -12,8 +12,14 @@ public class SocialLoginException extends RuntimeException {
         ACCOUNT_DISABLED("account_disabled");
 
         private final String code;
-        Reason(String code) { this.code = code; }
-        public String code() { return code; }
+
+        Reason(String code) {
+            this.code = code;
+        }
+
+        public String code() {
+            return code;
+        }
     }
 
     private final Reason reason;
@@ -23,5 +29,7 @@ public class SocialLoginException extends RuntimeException {
         this.reason = reason;
     }
 
-    public Reason reason() { return reason; }
+    public Reason reason() {
+        return reason;
+    }
 }

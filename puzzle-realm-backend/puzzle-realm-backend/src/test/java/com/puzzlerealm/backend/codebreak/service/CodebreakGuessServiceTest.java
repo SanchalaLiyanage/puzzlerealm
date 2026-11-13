@@ -56,17 +56,25 @@ class CodebreakGuessServiceTest {
         when(current.userId()).thenReturn(userId);
         when(profile.getId()).thenReturn(playerId);
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(sessions.findByIdAndPlayerIdForUpdate(session.getId(), playerId)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndPlayerIdForUpdate(session.getId(), playerId))
+                .thenReturn(Optional.of(session));
         when(sessions.findByIdAndPlayerId(session.getId(), playerId)).thenReturn(Optional.of(session));
-        when(rounds.findTopByGameSessionIdOrderByRoundNumberDesc(session.getId())).thenReturn(Optional.of(round));
-        when(puzzles.findByGameRoundId(round.getId())).thenReturn(Optional.of(new CodebreakPuzzle(round.getId(), SECRET.substring(0, difficulty == Difficulty.EASY ? 3 : 4), NOW)));
+        when(rounds.findTopByGameSessionIdOrderByRoundNumberDesc(session.getId()))
+                .thenReturn(Optional.of(round));
+        when(puzzles.findByGameRoundId(round.getId()))
+                .thenReturn(Optional.of(new CodebreakPuzzle(round.getId(),
+                        SECRET.substring(0, difficulty == Difficulty.EASY ? 3 : 4), NOW)));
         when(guesses.save(any(CodebreakGuess.class))).thenAnswer(i -> i.getArgument(0));
-        service = new CodebreakGuessService(sessions, rounds, puzzles, guesses, profiles, current, failures, clock, new CodebreakScoringService(), new DifficultyRuleBook(), events);
+        service = new CodebreakGuessService(sessions, rounds, puzzles, guesses, profiles, current, failures,
+                clock, new CodebreakScoringService(), new DifficultyRuleBook(), events);
     }
 
-    private CodebreakGuessRequest guess(String value) { return new CodebreakGuessRequest(UUID.randomUUID(), value); }
+    private CodebreakGuessRequest guess(String value) {
+        return new CodebreakGuessRequest(UUID.randomUUID(), value);
+    }
 
-    @Test void wrongGuessReturnsExactAndMisplacedFeedbackAndUsesAnAttempt() {
+    @Test
+    void wrongGuessReturnsExactAndMisplacedFeedbackAndUsesAnAttempt() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
         var response = service.submit(session.getId(), guess("0132"));
         assertEquals(2, response.exactMatches());
@@ -77,7 +85,8 @@ class CodebreakGuessServiceTest {
         assertEquals(1, round.getAttemptsUsed());
     }
 
-    @Test void correctGuessWithLeadingZeroSolvesAndScoresRound() {
+    @Test
+    void correctGuessWithLeadingZeroSolvesAndScoresRound() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
         var response = service.submit(session.getId(), guess("0123"));
         assertEquals(GameRoundStatus.SOLVED, response.roundStatus());
@@ -90,63 +99,77 @@ class CodebreakGuessServiceTest {
         verify(profile).awardExperience(eq((long) response.completion().totalEarnedScore()), any());
     }
 
-    @Test void duplicateRequestIdReturnsStoredResultWithoutConsumingAnotherAttempt() {
+    @Test
+    void duplicateRequestIdReturnsStoredResultWithoutConsumingAnotherAttempt() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
         var request = guess("0132");
         var stored = new CodebreakGuess(round, request.requestId(), "0132", 2, 2, 1, NOW);
-        when(guesses.findByRoundIdAndRequestId(round.getId(), request.requestId())).thenReturn(Optional.of(stored));
+        when(guesses.findByRoundIdAndRequestId(round.getId(), request.requestId()))
+                .thenReturn(Optional.of(stored));
         var response = service.submit(session.getId(), request);
         assertEquals(request.requestId(), response.requestId());
         assertEquals(0, round.getAttemptsUsed());
         verify(guesses, never()).save(any());
     }
 
-    @Test void invalidGuessesAreRejectedWithoutConsumingAnAttempt() {
+    @Test
+    void invalidGuessesAreRejectedWithoutConsumingAnAttempt() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
-        for (String bad : new String[] {"123", "01234", "0113", "01a3", "    ", "12 3"}) {
-            assertThrows(IllegalArgumentException.class, () -> service.submit(session.getId(), guess(bad)), bad);
+        for (String bad : new String[] { "123", "01234", "0113", "01a3", "    ", "12 3" }) {
+            assertThrows(IllegalArgumentException.class, () -> service.submit(session.getId(), guess(bad)),
+                    bad);
         }
         assertEquals(0, round.getAttemptsUsed());
     }
 
-    @Test void finalWrongGuessHandsOverToRecoveryAwareExhaustion() {
+    @Test
+    void finalWrongGuessHandsOverToRecoveryAwareExhaustion() {
         arrange(Difficulty.EASY, Duration.ofMinutes(3));
-        for (int i = 0; i < 7; i++) service.submit(session.getId(), guess("456"));
+        for (int i = 0; i < 7; i++)
+            service.submit(session.getId(), guess("456"));
         verify(failures, never()).exhaust(any(), any());
         service.submit(session.getId(), guess("456"));
         verify(failures).exhaust(session.getId(), playerId);
         assertEquals(8, round.getAttemptsUsed());
     }
 
-    @Test void guessAfterAttemptLimitIsRejected() {
+    @Test
+    void guessAfterAttemptLimitIsRejected() {
         arrange(Difficulty.HARD, Duration.ofMinutes(1));
-        when(puzzles.findByGameRoundId(round.getId())).thenReturn(Optional.of(new CodebreakPuzzle(round.getId(), "01234", NOW)));
-        for (int i = 0; i < 6; i++) round.recordAttempt();
+        when(puzzles.findByGameRoundId(round.getId()))
+                .thenReturn(Optional.of(new CodebreakPuzzle(round.getId(), "01234", NOW)));
+        for (int i = 0; i < 6; i++)
+            round.recordAttempt();
         assertThrows(InvalidGameStateException.class, () -> service.submit(session.getId(), guess("56789")));
     }
 
-    @Test void bonusAttemptsFromRecoveryExtendTheLimit() {
+    @Test
+    void bonusAttemptsFromRecoveryExtendTheLimit() {
         arrange(Difficulty.EASY, Duration.ofMinutes(3));
-        for (int i = 0; i < 8; i++) round.recordAttempt();
+        for (int i = 0; i < 8; i++)
+            round.recordAttempt();
         round.grantBonusAttempts(2);
         var roundView = service.round(session.getId());
         assertEquals(10, roundView.maxAttempts());
     }
 
-    @Test void guessAtOrAfterDeadlineExpiresRoundInsteadOfBeingAccepted() {
+    @Test
+    void guessAtOrAfterDeadlineExpiresRoundInsteadOfBeingAccepted() {
         arrange(Difficulty.MEDIUM, Duration.ZERO);
         assertThrows(InvalidGameStateException.class, () -> service.submit(session.getId(), guess("0123")));
         verify(failures).expire(session.getId(), playerId);
         verify(guesses, never()).save(any());
     }
 
-    @Test void guessWhileRecoveryIsPendingIsRejected() {
+    @Test
+    void guessWhileRecoveryIsPendingIsRejected() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
         session.offerRecovery(round.getId());
         assertThrows(InvalidGameStateException.class, () -> service.submit(session.getId(), guess("0123")));
     }
 
-    @Test void otherPlayersSessionLooksNonExistent() {
+    @Test
+    void otherPlayersSessionLooksNonExistent() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
         UUID foreignSession = UUID.randomUUID();
         when(sessions.findByIdAndPlayerIdForUpdate(foreignSession, playerId)).thenReturn(Optional.empty());
@@ -156,7 +179,8 @@ class CodebreakGuessServiceTest {
         assertThrows(ResourceNotFoundException.class, () -> service.history(foreignSession));
     }
 
-    @Test void roundViewNeverCarriesTheSecret() {
+    @Test
+    void roundViewNeverCarriesTheSecret() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
         var view = service.round(session.getId());
         assertEquals(4, view.codeLength());
@@ -164,10 +188,14 @@ class CodebreakGuessServiceTest {
         assertFalse(view.toString().contains(SECRET));
     }
 
-    @Test void nonCodebreakSessionsAreRejected() {
+    @Test
+    void nonCodebreakSessionsAreRejected() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
-        var wordSession = new GameSession(playerId, GameType.WORD_SCRAMBLE, Difficulty.MEDIUM, NOW, NOW.plusSeconds(60));
-        when(sessions.findByIdAndPlayerIdForUpdate(wordSession.getId(), playerId)).thenReturn(Optional.of(wordSession));
-        assertThrows(InvalidGameStateException.class, () -> service.submit(wordSession.getId(), guess("0123")));
+        var wordSession = new GameSession(playerId, GameType.WORD_SCRAMBLE, Difficulty.MEDIUM, NOW,
+                NOW.plusSeconds(60));
+        when(sessions.findByIdAndPlayerIdForUpdate(wordSession.getId(), playerId))
+                .thenReturn(Optional.of(wordSession));
+        assertThrows(InvalidGameStateException.class,
+                () -> service.submit(wordSession.getId(), guess("0123")));
     }
 }

@@ -19,24 +19,31 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  */
 @EnabledIfEnvironmentVariable(named = "FISH_API_LIVE", matches = "true")
 class FishGameApiLiveTest {
-    private final FishGameApiClient client = new FishGameApiClient(new FishGameApiProperties(null, Duration.ofSeconds(5), Duration.ofSeconds(10)));
+    private final FishGameApiClient client = new FishGameApiClient(
+            new FishGameApiProperties(null, Duration.ofSeconds(5), Duration.ofSeconds(10)));
 
-    @Test void realProviderReturnsAValidatedPuzzle() {
+    @Test
+    void realProviderReturnsAValidatedPuzzle() {
         var puzzle = client.retrievePuzzle();
         assertEquals("https", puzzle.questionImage().getScheme());
         assertTrue(puzzle.fishCount() >= 0 && puzzle.chestCount() >= 0);
     }
 
-    @Test void realPictureIsReachableAndEncodesTheSolutionInItsName() throws Exception {
+    @Test
+    void realPictureIsReachableAndEncodesTheSolutionInItsName() throws Exception {
         var puzzle = client.retrievePuzzle();
-        var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(puzzle.questionImage().toString())).GET().build(), HttpResponse.BodyHandlers.discarding());
+        var response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create(puzzle.questionImage().toString())).GET().build(),
+                HttpResponse.BodyHandlers.discarding());
         assertEquals(200, response.statusCode());
         assertTrue(response.headers().firstValue("content-type").orElse("").startsWith("image/"));
     }
 
-    @Test void successiveRequestsYieldDifferentPictures() {
+    @Test
+    void successiveRequestsYieldDifferentPictures() {
         var seen = new java.util.HashSet<String>();
-        for (int i = 0; i < 4; i++) seen.add(client.retrievePuzzle().questionImage().toString());
+        for (int i = 0; i < 4; i++)
+            seen.add(client.retrievePuzzle().questionImage().toString());
         assertNotEquals(1, seen.size());
     }
 }

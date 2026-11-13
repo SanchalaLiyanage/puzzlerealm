@@ -57,22 +57,46 @@ export function ProfileHero({ profile }: ProfileHeroProps) {
   return (
     <section aria-labelledby="profile-name" className="glass relative overflow-hidden rounded-3xl">
       <div className="relative h-36 sm:h-44">
-        <img src={bannerArt} alt="" aria-hidden="true" className="absolute inset-0 size-full object-cover opacity-70" />
-        <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-realm-950/20 via-realm-900/40 to-realm-900" />
-        <div aria-hidden="true" className="absolute -left-10 top-4 size-56 animate-glow rounded-full bg-aqua-400/25 blur-3xl" />
-        <div aria-hidden="true" className="absolute right-8 top-0 size-64 animate-glow rounded-full bg-gold-400/20 blur-3xl [animation-delay:1.5s]" />
+        <img
+          src={bannerArt}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 size-full object-cover opacity-70"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-linear-to-b from-realm-950/20 via-realm-900/40 to-realm-900"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -left-10 top-4 size-56 animate-glow rounded-full bg-aqua-400/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute right-8 top-0 size-64 animate-glow rounded-full bg-gold-400/20 blur-3xl [animation-delay:1.5s]"
+        />
       </div>
 
       <div className="relative px-5 pb-7 sm:px-8">
         <div className="-mt-20 flex flex-col items-center gap-6 sm:-mt-24 sm:flex-row sm:items-end">
           <div
-            onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
+            onDragOver={(event) => {
+              event.preventDefault()
+              setDragging(true)
+            }}
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
             className="relative size-44 shrink-0 sm:size-48"
           >
             <svg viewBox="0 0 192 192" className="absolute inset-0 -rotate-90" aria-hidden="true">
-              <circle cx="96" cy="96" r={RING} fill="none" strokeWidth="6" className="stroke-white/10" />
+              <circle
+                cx="96"
+                cy="96"
+                r={RING}
+                fill="none"
+                strokeWidth="6"
+                className="stroke-white/10"
+              />
               <circle
                 cx="96"
                 cy="96"
@@ -85,10 +109,19 @@ export function ProfileHero({ profile }: ProfileHeroProps) {
                 className="stroke-gold-400 transition-[stroke-dashoffset] duration-1000 ease-out drop-shadow-[0_0_8px_rgba(245,185,66,0.7)]"
               />
             </svg>
-            <div className={`absolute inset-3.5 rounded-full transition ${dragging ? 'scale-105 ring-4 ring-aqua-400' : ''}`}>
-              <PlayerAvatar name={profile.displayName} avatarKey={profile.avatarKey} imageUrl={profile.avatarUrl} size="xl" />
+            <div
+              className={`absolute inset-3.5 rounded-full transition ${dragging ? 'scale-105 ring-4 ring-aqua-400' : ''}`}
+            >
+              <PlayerAvatar
+                name={profile.displayName}
+                avatarKey={profile.avatarKey}
+                imageUrl={profile.avatarUrl}
+                size="xl"
+              />
               {dragging && (
-                <span className="absolute inset-0 grid place-items-center rounded-full bg-realm-950/75 px-3 text-center text-xs font-semibold text-aqua-400">Drop to set photo</span>
+                <span className="absolute inset-0 grid place-items-center rounded-full bg-realm-950/75 px-3 text-center text-xs font-semibold text-aqua-400">
+                  Drop to set photo
+                </span>
               )}
             </div>
             <button
@@ -109,20 +142,44 @@ export function ProfileHero({ profile }: ProfileHeroProps) {
             <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-gold-400 sm:justify-start">
               <Sparkles className="size-3.5" aria-hidden="true" /> Player profile
             </p>
-            <h1 id="profile-name" className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{profile.displayName}</h1>
+            <h1
+              id="profile-name"
+              className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl"
+            >
+              {profile.displayName}
+            </h1>
             <p className="mt-1 text-slate-400">@{profile.username}</p>
           </div>
 
           <div className="flex flex-wrap justify-center gap-3 sm:pb-3">
-            <button type="button" onClick={() => inputRef.current?.click()} disabled={remove.isPending} className={buttonStyles('primary')}>
-              <Camera className="size-4" aria-hidden="true" /> {profile.avatarUrl ? 'Change photo' : 'Upload photo'}
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              disabled={remove.isPending}
+              className={buttonStyles('primary')}
+            >
+              <Camera className="size-4" aria-hidden="true" />{' '}
+              {profile.avatarUrl ? 'Change photo' : 'Upload photo'}
             </button>
             {profile.avatarUrl && (
-              <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className={buttonStyles('ghost', 'md', 'border border-white/15')}>
-                {remove.isPending ? <LoadingSpinner /> : <Trash2 className="size-4" aria-hidden="true" />} Remove
+              <button
+                type="button"
+                onClick={() => remove.mutate()}
+                disabled={remove.isPending}
+                className={buttonStyles('ghost', 'md', 'border border-white/15')}
+              >
+                {remove.isPending ? (
+                  <LoadingSpinner />
+                ) : (
+                  <Trash2 className="size-4" aria-hidden="true" />
+                )}{' '}
+                Remove
               </button>
             )}
-            <Link to="/settings#profile" className={buttonStyles('ghost', 'md', 'border border-white/15')}>
+            <Link
+              to="/settings#profile"
+              className={buttonStyles('ghost', 'md', 'border border-white/15')}
+            >
               <Settings className="size-4" aria-hidden="true" /> Edit profile
             </Link>
           </div>
@@ -130,8 +187,12 @@ export function ProfileHero({ profile }: ProfileHeroProps) {
 
         <div className="mt-8" role="group" aria-label="Level progress">
           <div className="mb-2 flex items-baseline justify-between text-sm">
-            <span className="font-semibold text-white">{profile.experiencePoints.toLocaleString()} XP</span>
-            <span className="text-slate-400">{progress.remaining.toLocaleString()} XP to level {profile.level + 1}</span>
+            <span className="font-semibold text-white">
+              {profile.experiencePoints.toLocaleString()} XP
+            </span>
+            <span className="text-slate-400">
+              {progress.remaining.toLocaleString()} XP to level {profile.level + 1}
+            </span>
           </div>
           <div
             role="progressbar"
@@ -141,13 +202,32 @@ export function ProfileHero({ profile }: ProfileHeroProps) {
             aria-label={`Level ${profile.level} progress`}
             className="h-2.5 overflow-hidden rounded-full bg-white/10"
           >
-            <div className="h-full rounded-full bg-linear-to-r from-aqua-400 to-gold-400 transition-[width] duration-1000 ease-out" style={{ width: `${progress.fraction * 100}%` }} />
+            <div
+              className="h-full rounded-full bg-linear-to-r from-aqua-400 to-gold-400 transition-[width] duration-1000 ease-out"
+              style={{ width: `${progress.fraction * 100}%` }}
+            />
           </div>
         </div>
 
-        <input ref={inputRef} type="file" accept={ACCEPTED_TYPES.join(',')} onChange={onChoose} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="avatar-file-input" />
-        <p className="mt-4 text-xs text-slate-500">JPEG, PNG or WebP. You can also drop a picture onto your avatar. Photos are cropped to a square and stored securely with your profile.</p>
-        {(fileError ?? removeError) && <div className="mt-3"><ErrorMessage message={(fileError ?? removeError) as string} /></div>}
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPTED_TYPES.join(',')}
+          onChange={onChoose}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          data-testid="avatar-file-input"
+        />
+        <p className="mt-4 text-xs text-slate-500">
+          JPEG, PNG or WebP. You can also drop a picture onto your avatar. Photos are cropped to a
+          square and stored securely with your profile.
+        </p>
+        {(fileError ?? removeError) && (
+          <div className="mt-3">
+            <ErrorMessage message={(fileError ?? removeError) as string} />
+          </div>
+        )}
       </div>
 
       {source && <AvatarEditorDialog source={source} onClose={closeEditor} />}

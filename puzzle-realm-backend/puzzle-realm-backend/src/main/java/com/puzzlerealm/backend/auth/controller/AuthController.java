@@ -11,37 +11,38 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class AuthController implements AuthApi {
-  private final AuthService service;
-  private final SocialLoginService social;
+    private final AuthService service;
+    private final SocialLoginService social;
 
-  public AuthController(AuthService service, SocialLoginService social) {
-    this.service = service;
-    this.social = social;
-  }
+    public AuthController(AuthService service, SocialLoginService social) {
+        this.service = service;
+        this.social = social;
+    }
 
-  public SocialProvidersResponse providers() {
-    return new SocialProvidersResponse(social.enabledProviders());
-  }
+    public SocialProvidersResponse providers() {
+        return new SocialProvidersResponse(social.enabledProviders());
+    }
 
-  public ResponseEntity<Void> csrf(HttpServletRequest request) {
-    CsrfToken token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
-    if (token != null) token.getToken();
-    return ResponseEntity.noContent().build();
-  }
+    public ResponseEntity<Void> csrf(HttpServletRequest request) {
+        CsrfToken token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+        if (token != null)
+            token.getToken();
+        return ResponseEntity.noContent().build();
+    }
 
-  public AuthResponse register(RegisterRequest r) {
-    return service.register(r);
-  }
+    public AuthResponse register(RegisterRequest r) {
+        return service.register(r);
+    }
 
-  public AuthResponse login(LoginRequest r, HttpServletRequest q, HttpServletResponse s) {
-    return service.login(r, q, s);
-  }
+    public AuthResponse login(LoginRequest r, HttpServletRequest q, HttpServletResponse s) {
+        return service.login(r, q, s);
+    }
 
-  public AuthResponse me() {
-    return service.me();
-  }
+    public AuthResponse me() {
+        return service.me();
+    }
 
-  public void logout(HttpServletRequest q, HttpServletResponse s) {
-    service.logout(q, s);
-  }
+    public void logout(HttpServletRequest q, HttpServletResponse s) {
+        service.logout(q, s);
+    }
 }

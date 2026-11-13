@@ -8,24 +8,17 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class AccountUserDetailsService implements UserDetailsService {
-  private final UserRepository users;
+    private final UserRepository users;
 
-  public AccountUserDetailsService(UserRepository users) {
-    this.users = users;
-  }
+    public AccountUserDetailsService(UserRepository users) {
+        this.users = users;
+    }
 
-  public UserDetails loadUserByUsername(String identifier) {
-    String value = identifier.toLowerCase(java.util.Locale.ROOT);
-    User user =
-        users
-            .findByEmail(value)
-            .or(() -> users.findByUsername(value))
-            .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
-    return AuthenticatedUser.of(
-        user.getId(),
-        user.getEmail(),
-        user.getPasswordHash(),
-        user.isEnabled(),
-        user.getRole().name());
-  }
+    public UserDetails loadUserByUsername(String identifier) {
+        String value = identifier.toLowerCase(java.util.Locale.ROOT);
+        User user = users.findByEmail(value).or(() -> users.findByUsername(value))
+                .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
+        return AuthenticatedUser.of(user.getId(), user.getEmail(), user.getPasswordHash(), user.isEnabled(),
+                user.getRole().name());
+    }
 }

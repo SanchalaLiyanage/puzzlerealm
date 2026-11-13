@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../types'
 import { applyAppearance, clearAppearance, TEXT_SIZE_PX } from './appearance'
 import { buildDataExport, exportFileName } from './exportData'
-import { passwordStrength, samePreferences, validateDisplayName, validatePasswordForm } from './validation'
+import {
+  passwordStrength,
+  samePreferences,
+  validateDisplayName,
+  validatePasswordForm,
+} from './validation'
 
 describe('validateDisplayName', () => {
   it('trims before measuring and accepts 3 to 32 characters', () => {
@@ -23,12 +28,22 @@ describe('validatePasswordForm', () => {
   })
 
   it('rejects reusing the current password', () => {
-    const errors = validatePasswordForm({ current: 'same-password-1', next: 'same-password-1', confirm: 'same-password-1' })
+    const errors = validatePasswordForm({
+      current: 'same-password-1',
+      next: 'same-password-1',
+      confirm: 'same-password-1',
+    })
     expect(errors.next).toMatch(/different/i)
   })
 
   it('accepts a valid form', () => {
-    expect(validatePasswordForm({ current: 'old-password-1', next: 'brand-new-pass-1', confirm: 'brand-new-pass-1' })).toEqual({})
+    expect(
+      validatePasswordForm({
+        current: 'old-password-1',
+        next: 'brand-new-pass-1',
+        confirm: 'brand-new-pass-1',
+      }),
+    ).toEqual({})
   })
 })
 
@@ -70,11 +85,30 @@ describe('appearance', () => {
 })
 
 describe('data export', () => {
-  const user = { userId: 'u', username: 'sam', email: 'sam@example.com', playerId: 'p', displayName: 'Sam', role: 'PLAYER' as const }
+  const user = {
+    userId: 'u',
+    username: 'sam',
+    email: 'sam@example.com',
+    playerId: 'p',
+    displayName: 'Sam',
+    role: 'PLAYER' as const,
+  }
 
   it('contains account, profile and settings but no credentials', () => {
     const now = new Date('2026-06-10T08:00:00Z')
-    const data = buildDataExport(user, { playerId: 'p', username: 'sam', displayName: 'Captain', avatarKey: 'ocean', level: 2, experiencePoints: 600 }, { ...DEFAULT_PREFERENCES, updatedAt: null }, now)
+    const data = buildDataExport(
+      user,
+      {
+        playerId: 'p',
+        username: 'sam',
+        displayName: 'Captain',
+        avatarKey: 'ocean',
+        level: 2,
+        experiencePoints: 600,
+      },
+      { ...DEFAULT_PREFERENCES, updatedAt: null },
+      now,
+    )
     expect(data.exportedAt).toBe('2026-06-10T08:00:00.000Z')
     expect(data.profile).toMatchObject({ displayName: 'Captain', avatarKey: 'ocean', level: 2 })
     expect(JSON.stringify(data)).not.toMatch(/password|hash/i)

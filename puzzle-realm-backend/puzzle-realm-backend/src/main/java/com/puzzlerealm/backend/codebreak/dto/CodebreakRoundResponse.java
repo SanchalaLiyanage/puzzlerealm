@@ -9,4 +9,5 @@ import java.util.UUID;
  * guesses restored by Fish Rescue, and {@code serverTime} lets clients correct for clock skew.
  */
 public record CodebreakRoundResponse(UUID roundId, int codeLength, int maxAttempts, int attemptsUsed,
-                                     GameRoundStatus status, Instant deadlineAt, Instant serverTime) { }
+        GameRoundStatus status, Instant deadlineAt, Instant serverTime) {
+}

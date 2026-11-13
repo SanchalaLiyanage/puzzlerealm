@@ -7,7 +7,8 @@ import { playerQueryKey } from './usePlayerProfile'
 export function useUpdateProfile() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (request: { displayName: string; avatarKey: string }) => playerApi.updateProfile(request),
+    mutationFn: (request: { displayName: string; avatarKey: string }) =>
+      playerApi.updateProfile(request),
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: playerQueryKey }),

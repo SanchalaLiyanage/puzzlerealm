@@ -8,10 +8,10 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class CurrentUserProvider {
-  public UUID userId() {
-    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-    if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedUser user))
-      throw new ResourceNotFoundException("Authenticated user was not found");
-    return user.id();
-  }
+    public UUID userId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedUser user))
+            throw new ResourceNotFoundException("Authenticated user was not found");
+        return user.id();
+    }
 }

@@ -7,7 +7,10 @@ export const TEXT_SIZE_PX: Record<TextSize, number> = { SMALL: 13, MEDIUM: 14, L
  * Applies the appearance preferences to the document. Text scales through the root font size (everything is in rem),
  * and reduced motion through a data attribute that the stylesheet honours in addition to the OS-level setting.
  */
-export function applyAppearance(appearance: Preferences['appearance'], root: HTMLElement = document.documentElement) {
+export function applyAppearance(
+  appearance: Preferences['appearance'],
+  root: HTMLElement = document.documentElement,
+) {
   root.style.fontSize = `${TEXT_SIZE_PX[appearance.textSize]}px`
   if (appearance.reducedMotion) root.setAttribute('data-reduced-motion', 'true')
   else root.removeAttribute('data-reduced-motion')

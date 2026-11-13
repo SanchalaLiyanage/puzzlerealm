@@ -46,7 +46,12 @@ export function onSessionExpired(listener: UnauthorizedListener) {
 }
 
 // Endpoints where a 401 is an expected answer, not an expired session.
-const ANONYMOUS_AUTH_PATHS = ['/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/me', '/api/v1/auth/logout']
+const ANONYMOUS_AUTH_PATHS = [
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/me',
+  '/api/v1/auth/logout',
+]
 
 httpClient.interceptors.response.use(
   (response) => response,
@@ -68,7 +73,9 @@ export function toApiError(error: unknown): ApiError {
       code: typeof body === 'object' ? body?.code : undefined,
       message:
         (typeof body === 'object' ? (body?.detail ?? body?.message) : undefined) ??
-        (response.response ? 'The request could not be completed.' : 'Unable to reach the Puzzle Realm server.'),
+        (response.response
+          ? 'The request could not be completed.'
+          : 'Unable to reach the Puzzle Realm server.'),
     }
   }
 

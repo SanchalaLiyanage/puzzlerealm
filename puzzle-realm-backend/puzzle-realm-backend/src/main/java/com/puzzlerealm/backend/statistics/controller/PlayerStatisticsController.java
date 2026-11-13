@@ -15,8 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class PlayerStatisticsController {
     private final PlayerStatisticsService service;
 
-    public PlayerStatisticsController(PlayerStatisticsService service) { this.service = service; }
+    public PlayerStatisticsController(PlayerStatisticsService service) {
+        this.service = service;
+    }
 
     @GetMapping
-    public PlayerStatisticsResponse mine() { return service.mine(); }
+    public PlayerStatisticsResponse mine() {
+        return service.mine();
+    }
 }

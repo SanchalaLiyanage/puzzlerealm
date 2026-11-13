@@ -22,11 +22,14 @@ export function HeroSection() {
 
         <h1 className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl xl:text-[4rem]">
           Step into
-          <span className="block text-gradient-gold drop-shadow-[0_4px_24px_rgba(245,185,66,0.25)]">Puzzle Realm</span>
+          <span className="block text-gradient-gold drop-shadow-[0_4px_24px_rgba(245,185,66,0.25)]">
+            Puzzle Realm
+          </span>
         </h1>
 
         <p className="mt-6 max-w-xl text-lg leading-snug text-slate-100">
-          Play challenging puzzle games, sharpen your mind, earn rewards, and rise on the leaderboard.
+          Play challenging puzzle games, sharpen your mind, earn rewards, and rise on the
+          leaderboard.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-4">

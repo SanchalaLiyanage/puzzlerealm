@@ -4,4 +4,5 @@ import java.time.Instant;
 import java.util.UUID;
 
 /** A player created a new game session. */
-public record GameStartedEvent(UUID eventId, UUID sessionId, UUID playerId, Instant occurredAt) { }
+public record GameStartedEvent(UUID eventId, UUID sessionId, UUID playerId, Instant occurredAt) {
+}

@@ -60,8 +60,11 @@ class WordScrambleSessionStartTest {
         when(roundRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         GameRoundLifecycleService lifecycle = new GameRoundLifecycleService(roundRepository, sessions, clock);
         when(roundRepository.findById(any())).thenAnswer(i -> Optional.of(createdRound[0]));
-        var initializer = new WordScramblePuzzleInitializer(puzzles, new WordScramblePuzzleGenerator(new WordDictionary(), rules, new Random(5)), rules, clock);
-        return new GameSessionServiceImpl(sessions, player, events, clock, new RoundCapturingLifecycle(lifecycle), mock(RoundFailureService.class), new DifficultyRuleBook(), List.of(initializer),
+        var initializer = new WordScramblePuzzleInitializer(puzzles,
+                new WordScramblePuzzleGenerator(new WordDictionary(), rules, new Random(5)), rules, clock);
+        return new GameSessionServiceImpl(sessions, player, events, clock,
+                new RoundCapturingLifecycle(lifecycle), mock(RoundFailureService.class),
+                new DifficultyRuleBook(), List.of(initializer),
                 mock(RecoveryStatusSource.class), 1);
     }
 
@@ -70,34 +73,50 @@ class WordScrambleSessionStartTest {
     /** Remembers the round the engine creates so the repository fake can hand it back to activate(). */
     private final class RoundCapturingLifecycle extends GameRoundLifecycleService {
         private final GameRoundLifecycleService delegate;
-        RoundCapturingLifecycle(GameRoundLifecycleService delegate) { super(roundRepository, sessions, clock); this.delegate = delegate; }
-        @Override public GameRound createPreparing(GameSession s, Duration d) { createdRound[0] = delegate.createPreparing(s, d); return createdRound[0]; }
+
+        RoundCapturingLifecycle(GameRoundLifecycleService delegate) {
+            super(roundRepository, sessions, clock);
+            this.delegate = delegate;
+        }
+
+        @Override
+        public GameRound createPreparing(GameSession s, Duration d) {
+            createdRound[0] = delegate.createPreparing(s, d);
+            return createdRound[0];
+        }
     }
 
-    @Test void eachDifficultyUsesItsOwnWordScrambleRoundLengthNotTheCodebreakDefault() {
-        for (var expected : new Object[][] {{Difficulty.EASY, 120L}, {Difficulty.MEDIUM, 90L}, {Difficulty.HARD, 60L}}) {
+    @Test
+    void eachDifficultyUsesItsOwnWordScrambleRoundLengthNotTheCodebreakDefault() {
+        for (var expected : new Object[][] { { Difficulty.EASY, 120L }, { Difficulty.MEDIUM, 90L },
+                { Difficulty.HARD, 60L } }) {
             var difficulty = (Difficulty) expected[0];
             var response = engine().start(new StartGameRequest(GameType.WORD_SCRAMBLE, difficulty));
-            assertEquals(NOW.plusSeconds((Long) expected[1]), createdRound[0].getDeadlineAt(), difficulty.name());
+            assertEquals(NOW.plusSeconds((Long) expected[1]), createdRound[0].getDeadlineAt(),
+                    difficulty.name());
             assertEquals(GameRoundStatus.ACTIVE, createdRound[0].getStatus());
             assertEquals(GameType.WORD_SCRAMBLE, response.gameType());
         }
     }
 
-    @Test void startPersistsOneScrambledPuzzleAndPublishesStartedAndActivatedEvents() {
+    @Test
+    void startPersistsOneScrambledPuzzleAndPublishesStartedAndActivatedEvents() {
         engine().start(new StartGameRequest(GameType.WORD_SCRAMBLE, Difficulty.HARD));
 
         ArgumentCaptor<WordScramblePuzzle> puzzle = ArgumentCaptor.forClass(WordScramblePuzzle.class);
         verify(puzzles).save(puzzle.capture());
         assertEquals(createdRound[0].getId(), puzzle.getValue().getGameRoundId());
         assertNotEquals(puzzle.getValue().getAnswer(), puzzle.getValue().getScrambledLetters());
-        assertTrue(puzzle.getValue().getAnswer().length() >= 7 && puzzle.getValue().getAnswer().length() <= 9);
+        assertTrue(
+                puzzle.getValue().getAnswer().length() >= 7 && puzzle.getValue().getAnswer().length() <= 9);
 
         ArgumentCaptor<Object> published = ArgumentCaptor.forClass(Object.class);
         verify(events, org.mockito.Mockito.times(2)).publishEvent(published.capture());
         assertTrue(published.getAllValues().get(0) instanceof GameStartedEvent);
         RoundActivatedEvent activated = (RoundActivatedEvent) published.getAllValues().get(1);
-        assertEquals("WORD_SCRAMBLE", activated.gameType()); assertEquals("HARD", activated.difficulty()); assertEquals(NOW.plusSeconds(60), activated.deadlineAt());
+        assertEquals("WORD_SCRAMBLE", activated.gameType());
+        assertEquals("HARD", activated.difficulty());
+        assertEquals(NOW.plusSeconds(60), activated.deadlineAt());
         assertEquals(playerId, activated.playerId());
     }
 }

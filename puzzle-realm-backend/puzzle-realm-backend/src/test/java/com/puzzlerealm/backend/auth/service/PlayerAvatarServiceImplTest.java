@@ -38,7 +38,8 @@ class PlayerAvatarServiceImplTest {
     private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
     private final PlayerAvatarRepository avatars = mock(PlayerAvatarRepository.class);
     private final CurrentUserProvider current = mock(CurrentUserProvider.class);
-    private final PlayerAvatarServiceImpl service = new PlayerAvatarServiceImpl(profiles, avatars, current, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final PlayerAvatarServiceImpl service = new PlayerAvatarServiceImpl(profiles, avatars, current,
+            Clock.fixed(NOW, ZoneOffset.UTC));
     private final PlayerProfile profile;
 
     PlayerAvatarServiceImplTest() {
@@ -56,15 +57,18 @@ class PlayerAvatarServiceImplTest {
         return out.toByteArray();
     }
 
-    @Test void firstUploadStoresPictureAndExposesVersionedUrl() throws IOException {
+    @Test
+    void firstUploadStoresPictureAndExposesVersionedUrl() throws IOException {
         when(avatars.findById(profile.getId())).thenReturn(Optional.empty());
         PlayerIdentityResponse response = service.upload(png());
         verify(avatars).save(any(PlayerAvatar.class));
         assertEquals("/api/v1/players/sam/avatar?v=" + NOW.toEpochMilli(), response.avatarUrl());
     }
 
-    @Test void secondUploadReplacesTheExistingRowInsteadOfInserting() throws IOException {
-        PlayerAvatar existing = new PlayerAvatar(profile.getId(), "image/png", new byte[] {1}, "old", NOW.minusSeconds(30));
+    @Test
+    void secondUploadReplacesTheExistingRowInsteadOfInserting() throws IOException {
+        PlayerAvatar existing = new PlayerAvatar(profile.getId(), "image/png", new byte[] { 1 }, "old",
+                NOW.minusSeconds(30));
         when(avatars.findById(profile.getId())).thenReturn(Optional.of(existing));
         service.upload(png());
         verify(avatars, never()).save(any());
@@ -72,13 +76,15 @@ class PlayerAvatarServiceImplTest {
         assertTrue(existing.getSizeBytes() > 1);
     }
 
-    @Test void rejectedFileTouchesNothing() {
+    @Test
+    void rejectedFileTouchesNothing() {
         assertThrows(InvalidAvatarException.class, () -> service.upload("not an image".getBytes()));
         verify(avatars, never()).save(any());
         assertNull(profile.getAvatarUpdatedAt());
     }
 
-    @Test void removeDeletesRowAndClearsTheMarker() throws IOException {
+    @Test
+    void removeDeletesRowAndClearsTheMarker() throws IOException {
         when(avatars.findById(profile.getId())).thenReturn(Optional.empty());
         service.upload(png());
         PlayerIdentityResponse response = service.remove();
@@ -86,8 +92,10 @@ class PlayerAvatarServiceImplTest {
         assertNull(response.avatarUrl());
     }
 
-    @Test void readReturnsContentWithStrongEtagAndHidesMissingPictures() {
-        PlayerAvatar stored = new PlayerAvatar(profile.getId(), "image/webp", new byte[] {1, 2, 3}, "abc123", NOW);
+    @Test
+    void readReturnsContentWithStrongEtagAndHidesMissingPictures() {
+        PlayerAvatar stored = new PlayerAvatar(profile.getId(), "image/webp", new byte[] { 1, 2, 3 },
+                "abc123", NOW);
         when(avatars.findById(profile.getId())).thenReturn(Optional.of(stored));
         PlayerAvatarService.AvatarContent content = service.read("Sam");
         assertEquals("image/webp", content.contentType());

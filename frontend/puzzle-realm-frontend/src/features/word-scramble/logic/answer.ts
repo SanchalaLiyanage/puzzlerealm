@@ -11,7 +11,8 @@ export function sanitizeAnswer(raw: string): string {
  */
 export function constrainToPool(typed: string, scrambled: string): string {
   const remaining = new Map<string, number>()
-  for (const letter of scrambled.toLowerCase()) remaining.set(letter, (remaining.get(letter) ?? 0) + 1)
+  for (const letter of scrambled.toLowerCase())
+    remaining.set(letter, (remaining.get(letter) ?? 0) + 1)
   let result = ''
   for (const letter of sanitizeAnswer(typed)) {
     const left = remaining.get(letter) ?? 0

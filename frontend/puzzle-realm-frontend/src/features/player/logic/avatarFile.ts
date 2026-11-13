@@ -7,12 +7,17 @@ export const MAX_SOURCE_BYTES = 15 * 1024 * 1024
 export const OUTPUT_SIZE = 512
 
 export function validateAvatarFile(file: Pick<File, 'type' | 'size'>): string | null {
-  if (!(ACCEPTED_TYPES as readonly string[]).includes(file.type)) return 'Choose a JPEG, PNG or WebP image.'
+  if (!(ACCEPTED_TYPES as readonly string[]).includes(file.type))
+    return 'Choose a JPEG, PNG or WebP image.'
   if (file.size > MAX_SOURCE_BYTES) return 'That image is too large. Choose one under 15 MB.'
   return null
 }
 
-function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+function canvasBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality: number,
+): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
@@ -20,10 +25,21 @@ function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number): P
  * Renders the visible square at OUTPUT_SIZE. Re-encoding also strips EXIF/GPS metadata and keeps the upload small.
  * WebP is preferred; browsers that cannot encode it silently return PNG, so that case falls back to JPEG.
  */
-export async function renderAvatar(image: HTMLImageElement, offset: Offset, zoom: number, viewport: number): Promise<Blob> {
+export async function renderAvatar(
+  image: HTMLImageElement,
+  offset: Offset,
+  zoom: number,
+  viewport: number,
+): Promise<Blob> {
   const width = image.naturalWidth
   const height = image.naturalHeight
-  const rect = sourceRect(clampOffset(offset, width, height, viewport, zoom), width, height, viewport, zoom)
+  const rect = sourceRect(
+    clampOffset(offset, width, height, viewport, zoom),
+    width,
+    height,
+    viewport,
+    zoom,
+  )
   const canvas = document.createElement('canvas')
   canvas.width = OUTPUT_SIZE
   canvas.height = OUTPUT_SIZE

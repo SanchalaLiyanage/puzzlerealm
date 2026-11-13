@@ -18,10 +18,33 @@ public class GameSessionController implements GameSessionApi {
         this.service = service;
     }
 
-    @Override public GameSessionResponse start(StartGameRequest request) { return service.start(request); }
-    @Override public GameSessionResponse active() { return service.active(); }
-    @Override public GameSessionResponse get(UUID sessionId) { return service.get(sessionId); }
-    @Override public GameRoundResponse currentRound(UUID sessionId) { return service.currentRound(sessionId); }
-    @Override public TimeoutResponse timeout(UUID sessionId) { return service.timeout(sessionId); }
-    @Override public void abandon(UUID sessionId) { service.abandon(sessionId); }
+    @Override
+    public GameSessionResponse start(StartGameRequest request) {
+        return service.start(request);
+    }
+
+    @Override
+    public GameSessionResponse active() {
+        return service.active();
+    }
+
+    @Override
+    public GameSessionResponse get(UUID sessionId) {
+        return service.get(sessionId);
+    }
+
+    @Override
+    public GameRoundResponse currentRound(UUID sessionId) {
+        return service.currentRound(sessionId);
+    }
+
+    @Override
+    public TimeoutResponse timeout(UUID sessionId) {
+        return service.timeout(sessionId);
+    }
+
+    @Override
+    public void abandon(UUID sessionId) {
+        service.abandon(sessionId);
+    }
 }

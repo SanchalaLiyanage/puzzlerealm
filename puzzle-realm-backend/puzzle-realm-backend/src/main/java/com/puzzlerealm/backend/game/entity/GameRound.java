@@ -9,198 +9,190 @@ import java.util.UUID;
 @Entity
 @Table(name = "game_rounds")
 public class GameRound {
-  @Id private UUID id;
+    @Id
+    private UUID id;
+    @Column(name = "game_session_id", nullable = false)
+    private UUID gameSessionId;
+    @Column(nullable = false)
+    private int roundNumber;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private GameRoundStatus status;
+    private Instant startedAt;
+    private Instant deadlineAt;
+    private Instant completedAt;
+    @Column(nullable = false)
+    private int attemptsUsed;
+    @Column(nullable = false)
+    private boolean recoveryAvailable;
+    @Column(nullable = false)
+    private boolean recoveryConsumed;
+    @Column(nullable = false)
+    private int bonusAttempts;
+    @Column(nullable = false)
+    private boolean attemptsExhausted;
+    private Integer baseScore;
+    private Integer attemptBonus;
+    private Integer timeBonus;
+    private Integer earnedScore;
+    @Version
+    private long version;
 
-  @Column(name = "game_session_id", nullable = false)
-  private UUID gameSessionId;
+    protected GameRound() {
+    }
 
-  @Column(nullable = false)
-  private int roundNumber;
+    public GameRound(UUID session, int number) {
+        id = UUID.randomUUID();
+        gameSessionId = session;
+        roundNumber = number;
+        status = GameRoundStatus.PREPARING;
+    }
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private GameRoundStatus status;
+    public void activate(Instant now, Duration duration) {
+        transition(GameRoundStatus.ACTIVE);
+        startedAt = now;
+        deadlineAt = now.plus(duration);
+    }
 
-  private Instant startedAt;
-  private Instant deadlineAt;
-  private Instant completedAt;
+    public void solve(Instant now) {
+        transition(GameRoundStatus.SOLVED);
+        completedAt = now;
+    }
 
-  @Column(nullable = false)
-  private int attemptsUsed;
+    public void recordScore(int base, int attempts, int time) {
+        if (status != GameRoundStatus.ACTIVE || earnedScore != null)
+            throw new InvalidGameStateException("Round score cannot be changed");
+        baseScore = base;
+        attemptBonus = attempts;
+        timeBonus = time;
+        earnedScore = base + attempts + time;
+    }
 
-  @Column(nullable = false)
-  private boolean recoveryAvailable;
+    public void fail(Instant now) {
+        transition(GameRoundStatus.FAILED);
+        completedAt = now;
+    }
 
-  @Column(nullable = false)
-  private boolean recoveryConsumed;
+    public void expire(Instant now) {
+        transition(GameRoundStatus.EXPIRED);
+        completedAt = now;
+    }
 
-  @Column(nullable = false)
-  private int bonusAttempts;
+    public void recordAttempt() {
+        if (status != GameRoundStatus.ACTIVE)
+            throw new InvalidGameStateException("Round is not active");
+        attemptsUsed++;
+    }
 
-  @Column(nullable = false)
-  private boolean attemptsExhausted;
+    public void grantRecoveryEligibility() {
+        if (status != GameRoundStatus.EXPIRED)
+            throw new InvalidGameStateException("Recovery requires expired round");
+        recoveryAvailable = true;
+    }
 
-  private Integer baseScore;
-  private Integer attemptBonus;
-  private Integer timeBonus;
-  private Integer earnedScore;
-  @Version private long version;
+    public void consumeRecoveryEligibility() {
+        if (!isRecoveryAvailable())
+            throw new InvalidGameStateException("Recovery unavailable");
+        recoveryConsumed = true;
+    }
 
-  protected GameRound() {}
+    public boolean isRecoveryAvailable() {
+        return recoveryAvailable && !recoveryConsumed;
+    }
 
-  public GameRound(UUID session, int number) {
-    id = UUID.randomUUID();
-    gameSessionId = session;
-    roundNumber = number;
-    status = GameRoundStatus.PREPARING;
-  }
+    void resumeAfterRecovery(Instant now, Duration duration) {
+        if (status != GameRoundStatus.EXPIRED)
+            throw new InvalidGameStateException("Recovery requires an expired round");
+        if (duration == null || duration.isZero() || duration.isNegative())
+            throw new IllegalArgumentException("Recovery duration must be positive");
+        status = GameRoundStatus.ACTIVE;
+        deadlineAt = now.plus(duration);
+        completedAt = null;
+    }
 
-  public void activate(Instant now, Duration duration) {
-    transition(GameRoundStatus.ACTIVE);
-    startedAt = now;
-    deadlineAt = now.plus(duration);
-  }
+    /** Records that the round ended because guesses ran out, so a recovery should also restore guesses. */
+    public void markAttemptsExhausted() {
+        attemptsExhausted = true;
+    }
 
-  public void solve(Instant now) {
-    transition(GameRoundStatus.SOLVED);
-    completedAt = now;
-  }
+    public boolean isAttemptsExhausted() {
+        return attemptsExhausted;
+    }
 
-  public void recordScore(int base, int attempts, int time) {
-    if (status != GameRoundStatus.ACTIVE || earnedScore != null)
-      throw new InvalidGameStateException("Round score cannot be changed");
-    baseScore = base;
-    attemptBonus = attempts;
-    timeBonus = time;
-    earnedScore = base + attempts + time;
-  }
+    public int getBonusAttempts() {
+        return bonusAttempts;
+    }
 
-  public void fail(Instant now) {
-    transition(GameRoundStatus.FAILED);
-    completedAt = now;
-  }
+    public void grantBonusAttempts(int extra) {
+        if (extra < 0)
+            throw new IllegalArgumentException("Bonus attempts must not be negative");
+        bonusAttempts += extra;
+        attemptsExhausted = false;
+    }
 
-  public void expire(Instant now) {
-    transition(GameRoundStatus.EXPIRED);
-    completedAt = now;
-  }
+    /** Converts an unrecoverable expired round into a failed one. */
+    public void failAfterExpiry(Instant now) {
+        if (status != GameRoundStatus.EXPIRED)
+            throw new InvalidGameStateException("Only an expired round can be failed");
+        status = GameRoundStatus.FAILED;
+        completedAt = now;
+    }
 
-  public void recordAttempt() {
-    if (status != GameRoundStatus.ACTIVE)
-      throw new InvalidGameStateException("Round is not active");
-    attemptsUsed++;
-  }
+    private void transition(GameRoundStatus target) {
+        if (status != GameRoundStatus.PREPARING && status != GameRoundStatus.ACTIVE)
+            throw new InvalidGameStateException("Round is terminal");
+        if (target == GameRoundStatus.ACTIVE && status != GameRoundStatus.PREPARING)
+            throw new InvalidGameStateException("Round cannot activate");
+        if (target != GameRoundStatus.ACTIVE && status != GameRoundStatus.ACTIVE)
+            throw new InvalidGameStateException("Round is not active");
+        status = target;
+    }
 
-  public void grantRecoveryEligibility() {
-    if (status != GameRoundStatus.EXPIRED)
-      throw new InvalidGameStateException("Recovery requires expired round");
-    recoveryAvailable = true;
-  }
+    public UUID getId() {
+        return id;
+    }
 
-  public void consumeRecoveryEligibility() {
-    if (!isRecoveryAvailable()) throw new InvalidGameStateException("Recovery unavailable");
-    recoveryConsumed = true;
-  }
+    public UUID getGameSessionId() {
+        return gameSessionId;
+    }
 
-  public boolean isRecoveryAvailable() {
-    return recoveryAvailable && !recoveryConsumed;
-  }
+    public int getRoundNumber() {
+        return roundNumber;
+    }
 
-  void resumeAfterRecovery(Instant now, Duration duration) {
-    if (status != GameRoundStatus.EXPIRED)
-      throw new InvalidGameStateException("Recovery requires an expired round");
-    if (duration == null || duration.isZero() || duration.isNegative())
-      throw new IllegalArgumentException("Recovery duration must be positive");
-    status = GameRoundStatus.ACTIVE;
-    deadlineAt = now.plus(duration);
-    completedAt = null;
-  }
+    public GameRoundStatus getStatus() {
+        return status;
+    }
 
-  /**
-   * Records that the round ended because guesses ran out, so a recovery should also restore
-   * guesses.
-   */
-  public void markAttemptsExhausted() {
-    attemptsExhausted = true;
-  }
+    public Instant getStartedAt() {
+        return startedAt;
+    }
 
-  public boolean isAttemptsExhausted() {
-    return attemptsExhausted;
-  }
+    public Instant getDeadlineAt() {
+        return deadlineAt;
+    }
 
-  public int getBonusAttempts() {
-    return bonusAttempts;
-  }
+    public Instant getCompletedAt() {
+        return completedAt;
+    }
 
-  public void grantBonusAttempts(int extra) {
-    if (extra < 0) throw new IllegalArgumentException("Bonus attempts must not be negative");
-    bonusAttempts += extra;
-    attemptsExhausted = false;
-  }
+    public int getAttemptsUsed() {
+        return attemptsUsed;
+    }
 
-  /** Converts an unrecoverable expired round into a failed one. */
-  public void failAfterExpiry(Instant now) {
-    if (status != GameRoundStatus.EXPIRED)
-      throw new InvalidGameStateException("Only an expired round can be failed");
-    status = GameRoundStatus.FAILED;
-    completedAt = now;
-  }
+    public int getBaseScore() {
+        return baseScore == null ? 0 : baseScore;
+    }
 
-  private void transition(GameRoundStatus target) {
-    if (status != GameRoundStatus.PREPARING && status != GameRoundStatus.ACTIVE)
-      throw new InvalidGameStateException("Round is terminal");
-    if (target == GameRoundStatus.ACTIVE && status != GameRoundStatus.PREPARING)
-      throw new InvalidGameStateException("Round cannot activate");
-    if (target != GameRoundStatus.ACTIVE && status != GameRoundStatus.ACTIVE)
-      throw new InvalidGameStateException("Round is not active");
-    status = target;
-  }
+    public int getAttemptBonus() {
+        return attemptBonus == null ? 0 : attemptBonus;
+    }
 
-  public UUID getId() {
-    return id;
-  }
+    public int getTimeBonus() {
+        return timeBonus == null ? 0 : timeBonus;
+    }
 
-  public UUID getGameSessionId() {
-    return gameSessionId;
-  }
-
-  public int getRoundNumber() {
-    return roundNumber;
-  }
-
-  public GameRoundStatus getStatus() {
-    return status;
-  }
-
-  public Instant getStartedAt() {
-    return startedAt;
-  }
-
-  public Instant getDeadlineAt() {
-    return deadlineAt;
-  }
-
-  public Instant getCompletedAt() {
-    return completedAt;
-  }
-
-  public int getAttemptsUsed() {
-    return attemptsUsed;
-  }
-
-  public int getBaseScore() {
-    return baseScore == null ? 0 : baseScore;
-  }
-
-  public int getAttemptBonus() {
-    return attemptBonus == null ? 0 : attemptBonus;
-  }
-
-  public int getTimeBonus() {
-    return timeBonus == null ? 0 : timeBonus;
-  }
-
-  public int getEarnedScore() {
-    return earnedScore == null ? 0 : earnedScore;
-  }
+    public int getEarnedScore() {
+        return earnedScore == null ? 0 : earnedScore;
+    }
 }

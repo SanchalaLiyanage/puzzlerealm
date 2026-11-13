@@ -8,7 +8,8 @@ describe('parseFishCount', () => {
     expect(parseFishCount('999').value).toBe(999)
   })
   it('rejects empty, fractional, negative and oversized input', () => {
-    for (const bad of ['', '  ', '1.5', '-2', 'x', '1000']) expect(parseFishCount(bad).value).toBeNull()
+    for (const bad of ['', '  ', '1.5', '-2', 'x', '1000'])
+      expect(parseFishCount(bad).value).toBeNull()
     expect(parseFishCount('').message).toMatch(/enter how many/i)
   })
 })

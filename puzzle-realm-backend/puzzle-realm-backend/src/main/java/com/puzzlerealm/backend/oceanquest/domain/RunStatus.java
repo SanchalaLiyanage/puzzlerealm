@@ -1,3 +1,5 @@
 package com.puzzlerealm.backend.oceanquest.domain;
 
-public enum RunStatus { ACTIVE, PASSED, FAILED, ABANDONED }
+public enum RunStatus {
+    ACTIVE, PASSED, FAILED, ABANDONED
+}
