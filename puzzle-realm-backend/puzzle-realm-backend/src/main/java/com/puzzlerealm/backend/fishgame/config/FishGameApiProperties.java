@@ -7,9 +7,11 @@ import org.springframework.boot.context.properties.bind.ConstructorBinding;
 @ConfigurationProperties("app.fish-game.api")
 public record FishGameApiProperties(String url, Duration connectTimeout, Duration readTimeout,
         int maxRetryAttempts, Duration retryBackoff, int circuitBreakerFailureThreshold,
-        Duration circuitBreakerResetDuration) {
+        Duration circuitBreakerResetDuration)
+{
     @ConstructorBinding
-    public FishGameApiProperties {
+    public FishGameApiProperties
+    {
         if (url == null || url.isBlank()) url = "https://marcconrad.com/uob/fish/api.php";
         if (connectTimeout == null) connectTimeout = Duration.ofSeconds(3);
         if (readTimeout == null) readTimeout = Duration.ofSeconds(5);

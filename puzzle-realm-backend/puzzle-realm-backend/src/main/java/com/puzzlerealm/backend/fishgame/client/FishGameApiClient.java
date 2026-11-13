@@ -36,6 +36,7 @@ public class FishGameApiClient {
   private int failures;
   private Instant openedAt;
 
+  //Constructor: set up the HTTP client
   @Autowired
   public FishGameApiClient(FishGameApiProperties properties, MeterRegistry metrics) {
     this.properties = properties;
@@ -52,12 +53,15 @@ public class FishGameApiClient {
   }
 
   public FishGamePuzzle retrievePuzzle() {
+    //checks whether the circuit breaker permits a request.
     if (!allowRequest())
       throw new FishGameProviderException(
           Category.CIRCUIT_OPEN, "Fish Game circuit breaker is open");
     Instant started = Instant.now();
     try {
+      //tries to retrieve the puzzle.
       FishGamePuzzle puzzle = withRetries();
+      //resets the circuit breaker after a successful result.
       success();
       return puzzle;
     } catch (FishGameProviderException ex) {
@@ -69,6 +73,7 @@ public class FishGameApiClient {
     }
   }
 
+  //retry temporary failures
   private FishGamePuzzle withRetries() {
     FishGameProviderException last = null;
     for (int attempt = 0; attempt <= properties.maxRetryAttempts(); attempt++)
@@ -92,6 +97,7 @@ public class FishGameApiClient {
     throw last;
   }
 
+  //call the external API
   private FishGamePuzzle retrieveOnce() {
     try {
       String payload =
@@ -118,6 +124,7 @@ public class FishGameApiClient {
     }
   }
 
+  //identify connection errors
   private FishGameProviderException transport(RestClientException ex) {
     for (Throwable cause = ex; cause != null; cause = cause.getCause())
       if (cause instanceof SocketTimeoutException)
@@ -126,13 +133,17 @@ public class FishGameApiClient {
         Category.UNAVAILABLE, "Fish Game provider is unavailable", ex);
   }
 
+  //using this methods to validate what external api returns
   private FishGamePuzzle validate(FishGameApiResponse response) {
+    //First, the method checks that a response and question URL exist.
     if (response == null || response.question() == null || response.question().isBlank())
       throw invalid("missing question URL");
     try {
+      //It converts the question URL to a URI and checks that it uses HTTPS and has a host.
       URI image = URI.create(response.question());
       if (!"https".equalsIgnoreCase(image.getScheme()) || image.getHost() == null)
         throw invalid("question URL must use HTTPS");
+      //it checks that both counts exist and are not negative, then creates the puzzle object.
       if (response.fish() == null || response.fish() < 0) throw invalid("invalid fish count");
       if (response.chest() == null || response.chest() < 0) throw invalid("invalid chest count");
       return new FishGamePuzzle(image, response.fish(), response.chest());
@@ -151,6 +162,7 @@ public class FishGameApiClient {
     return ex.category() == Category.UNAVAILABLE || ex.category() == Category.TIMEOUT;
   }
 
+/* This implements exponential backoff. Instead of retrying immediately, each retry waits longer.*/
   private void backoff(int attempt) {
     try {
       Thread.sleep(properties.retryBackoff().multipliedBy(1L << Math.min(attempt, 4)).toMillis());
@@ -160,6 +172,7 @@ public class FishGameApiClient {
     }
   }
 
+  //check the circuit
   private synchronized boolean allowRequest() {
     if (openedAt == null) return true;
     if (Instant.now().isBefore(openedAt.plus(properties.circuitBreakerResetDuration())))
@@ -167,12 +180,16 @@ public class FishGameApiClient {
     return halfOpenProbe.compareAndSet(false, true);
   }
 
+  //Reset the breaker-When the provider succeeds, the circuit closes and the failure counter resets.
   private synchronized void success() {
     failures = 0;
     openedAt = null;
     halfOpenProbe.set(false);
   }
 
+  //Update the breaker - if the failure threshold is three, three consecutive qualifying failed operations can open the circuit.
+  //
+  //Note that the failure counter is incremented once per failed retrievePuzzle() operation, not once per individual HTTP retry.
   private synchronized void failure() {
     if (openedAt != null || ++failures >= properties.circuitBreakerFailureThreshold())
       openedAt = Instant.now();

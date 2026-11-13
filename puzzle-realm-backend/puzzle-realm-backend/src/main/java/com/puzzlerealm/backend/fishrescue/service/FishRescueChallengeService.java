@@ -158,6 +158,11 @@ public class FishRescueChallengeService {
             .orElseThrow(() -> new ResourceNotFoundException("Game session was not found"));
     challenge.complete(now);
     java.time.Duration reward = rewards.forDifficulty(session.getDifficulty());
+
+//    This is the key operation.
+//    It applies the recovery transition to the original session and round using the configured time reward, maximum, and bonus-attempt settings.
+//    Finally, the service saves the successful attempt and returns the updated deadline.
+
     RecoveryContinuationTransition.resume(
         session,
         challenge.getSourceRound(),
@@ -234,6 +239,7 @@ public class FishRescueChallengeService {
         null);
   }
 
+  //This helper ensures the challenge belongs to the current player.
   private FishRescueChallenge owned(UUID id, boolean lock) {
     var player =
         profiles

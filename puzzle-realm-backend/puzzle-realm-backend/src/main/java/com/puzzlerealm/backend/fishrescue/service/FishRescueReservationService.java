@@ -44,7 +44,7 @@ public class FishRescueReservationService {
       PlayerProfileRepository profiles,
       CurrentUserProvider current,
       Clock clock,
-      @Value("${app.fish-rescue.reservation-lease:PT30S}") Duration leaseDuration) {
+      @Value("${app.fish-rescue.reservation-lease:PT30S}") Duration leaseDuration) { //This is not the time allowed for the player to count fish. It is the time allowed for the challenge creation reservation to remain valid.
     this.reservations = reservations;
     this.challenges = challenges;
     this.sessions = sessions;
@@ -63,33 +63,46 @@ public class FishRescueReservationService {
         profiles
             .findByUserId(current.userId())
             .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
+    //This finds the game session belonging to the authenticated player.
     GameSession session =
         sessions
             .findByIdAndPlayerIdForUpdate(sessionId, player.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Game session was not found"));
+    //Find the latest round - This retrieves the round with the highest round number.
     GameRound round =
         rounds
             .findTopByGameSessionIdOrderByRoundNumberDesc(session.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Round was not found"));
+
     validateEligibility(session, round);
 
+    //If a challenge has already been created for that round, the method returns it.
     FishRescueChallenge existingChallenge =
         challenges.findBySourceRoundId(round.getId()).orElse(null);
     if (existingChallenge != null) return ReservationDecision.existing(existingChallenge);
 
+    //the service checks whether there is already a reservation for this round.
     Instant now = clock.instant();
     FishRescueChallengeReservation reservation =
         reservations.findBySourceRoundIdForUpdate(round.getId()).orElse(null);
-    if (reservation == null) {
+    //No reservation exists
+    if (reservation == null)
+    {
       reservation =
           new FishRescueChallengeReservation(session, round, player, now, now.plus(leaseDuration));
       reservations.save(reservation);
-    } else if (reservation.getStatus() == FishRescueReservationStatus.COMPLETED) {
+    }
+    //Reservation is completed
+    else if (reservation.getStatus() == FishRescueReservationStatus.COMPLETED) {
       throw new InvalidGameStateException("Fish Rescue challenge has already been finalized");
-    } else if (reservation.getStatus() == FishRescueReservationStatus.RESERVED
+    }
+    //Reservation is active and lease has not expired
+    else if (reservation.getStatus() == FishRescueReservationStatus.RESERVED
         && now.isBefore(reservation.getLeaseExpiresAt())) {
       throw new InvalidGameStateException("Fish Rescue challenge creation is already in progress");
-    } else {
+    }
+    //Reservation failed, or active lease expired
+    else {
       reservation.reclaim(now, now.plus(leaseDuration));
     }
     return ReservationDecision.reserved(
