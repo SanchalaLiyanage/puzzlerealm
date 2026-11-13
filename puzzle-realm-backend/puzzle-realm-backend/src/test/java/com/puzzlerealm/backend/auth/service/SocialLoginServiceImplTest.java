@@ -38,7 +38,8 @@ class SocialLoginServiceImplTest {
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     @SuppressWarnings("unchecked")
     private final ObjectProvider<ClientRegistrationRepository> registrations = mock(ObjectProvider.class);
-    private final SocialLoginServiceImpl service = new SocialLoginServiceImpl(registrations, identities, users, profiles,
+    private final SocialLoginServiceImpl service = new SocialLoginServiceImpl(registrations, identities,
+            users, profiles,
             encoder, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), events);
 
     private static SocialProfile google(String email, boolean verified, String name) {
@@ -51,7 +52,8 @@ class SocialLoginServiceImplTest {
         when(profiles.save(any(PlayerProfile.class))).thenAnswer(i -> i.getArgument(0));
     }
 
-    @Test void firstSignInCreatesAccountProfileAndLink() {
+    @Test
+    void firstSignInCreatesAccountProfileAndLink() {
         stubPersistence();
         AuthenticatedUser result = service.signIn(google("Ada@Example.com", true, "Ada Lovelace"));
 
@@ -62,10 +64,12 @@ class SocialLoginServiceImplTest {
         verify(encoder).encode(any()); // password is random and never revealed
     }
 
-    @Test void generatedPasswordIsAcceptedByTheRealBcryptEncoder() {
+    @Test
+    void generatedPasswordIsAcceptedByTheRealBcryptEncoder() {
         // Regression: BCrypt refuses inputs over 72 bytes, which a mocked encoder cannot catch.
         PasswordEncoder real = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4);
-        SocialLoginServiceImpl realService = new SocialLoginServiceImpl(registrations, identities, users, profiles,
+        SocialLoginServiceImpl realService = new SocialLoginServiceImpl(registrations, identities, users,
+                profiles,
                 real, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), events);
         when(users.saveAndFlush(any(User.class))).thenAnswer(i -> i.getArgument(0));
         when(profiles.save(any(PlayerProfile.class))).thenAnswer(i -> i.getArgument(0));
@@ -74,10 +78,12 @@ class SocialLoginServiceImplTest {
         assertTrue(result.passwordHash().startsWith("$2"));
     }
 
-    @Test void returningPlayerIsMatchedBySubjectNotEmail() {
+    @Test
+    void returningPlayerIsMatchedBySubjectNotEmail() {
         User existing = new User("old@example.com", "ada", "hash", Instant.EPOCH);
         when(identities.findByProviderAndSubject("google", "sub-1"))
-                .thenReturn(Optional.of(new ExternalIdentity(existing.getId(), "google", "sub-1", Instant.EPOCH)));
+                .thenReturn(Optional
+                        .of(new ExternalIdentity(existing.getId(), "google", "sub-1", Instant.EPOCH)));
         when(users.findById(existing.getId())).thenReturn(Optional.of(existing));
 
         AuthenticatedUser result = service.signIn(google("renamed@example.com", true, "Ada"));
@@ -87,7 +93,8 @@ class SocialLoginServiceImplTest {
         verify(events).publishEvent(any(UserLoggedInEvent.class));
     }
 
-    @Test void emailOfAnExistingAccountIsNeverAutoLinked() {
+    @Test
+    void emailOfAnExistingAccountIsNeverAutoLinked() {
         when(users.existsByEmail("ada@example.com")).thenReturn(true);
         SocialLoginException ex = assertThrows(SocialLoginException.class,
                 () -> service.signIn(google("ada@example.com", true, "Ada")));
@@ -95,14 +102,18 @@ class SocialLoginServiceImplTest {
         verify(identities, never()).save(any());
     }
 
-    @Test void unverifiedOrMissingEmailIsRefused() {
+    @Test
+    void unverifiedOrMissingEmailIsRefused() {
         assertEquals(Reason.EMAIL_UNVERIFIED,
-                assertThrows(SocialLoginException.class, () -> service.signIn(google("a@example.com", false, "A"))).reason());
+                assertThrows(SocialLoginException.class,
+                        () -> service.signIn(google("a@example.com", false, "A"))).reason());
         assertEquals(Reason.EMAIL_UNAVAILABLE,
-                assertThrows(SocialLoginException.class, () -> service.signIn(google(null, true, "A"))).reason());
+                assertThrows(SocialLoginException.class, () -> service.signIn(google(null, true, "A")))
+                        .reason());
     }
 
-    @Test void disabledAccountCannotSignIn() {
+    @Test
+    void disabledAccountCannotSignIn() {
         User disabled = mock(User.class);
         when(disabled.isEnabled()).thenReturn(false);
         java.util.UUID id = java.util.UUID.randomUUID();
@@ -111,11 +122,13 @@ class SocialLoginServiceImplTest {
         when(users.findById(id)).thenReturn(Optional.of(disabled));
 
         assertEquals(Reason.ACCOUNT_DISABLED,
-                assertThrows(SocialLoginException.class, () -> service.signIn(google("a@example.com", true, "A"))).reason());
+                assertThrows(SocialLoginException.class,
+                        () -> service.signIn(google("a@example.com", true, "A"))).reason());
         verify(events, never()).publishEvent(any(UserLoggedInEvent.class));
     }
 
-    @Test void usernamesAreSanitisedAndDeduplicated() {
+    @Test
+    void usernamesAreSanitisedAndDeduplicated() {
         assertEquals("ada_lovelace", SocialLoginServiceImpl.sanitise("  Ada Lovelace! "));
         assertEquals("", SocialLoginServiceImpl.sanitise("日本語"));
         assertTrue(SocialLoginServiceImpl.sanitise("x".repeat(60)).length() <= 24);
@@ -123,7 +136,7 @@ class SocialLoginServiceImplTest {
         stubPersistence();
         when(users.existsByUsername("ada_lovelace")).thenReturn(true);
         service.signIn(google("ada@example.com", true, "Ada Lovelace"));
-        verify(users).saveAndFlush(org.mockito.ArgumentMatchers.argThat(u ->
-                u.getUsername().matches("ada_lovelace_\\d{4}")));
+        verify(users).saveAndFlush(
+                org.mockito.ArgumentMatchers.argThat(u -> u.getUsername().matches("ada_lovelace_\\d{4}")));
     }
 }

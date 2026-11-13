@@ -21,20 +21,30 @@ public class WordScramblePuzzleInitializer implements GamePuzzleInitializer {
     private final WordScrambleProperties rules;
     private final Clock clock;
 
-    public WordScramblePuzzleInitializer(WordScramblePuzzleRepository repository, WordScramblePuzzleGenerator generator, WordScrambleProperties rules, Clock clock) {
+    public WordScramblePuzzleInitializer(WordScramblePuzzleRepository repository,
+            WordScramblePuzzleGenerator generator, WordScrambleProperties rules, Clock clock) {
         this.repository = repository;
         this.generator = generator;
         this.rules = rules;
         this.clock = clock;
     }
 
-    @Override public GameType supportedGameType() { return GameType.WORD_SCRAMBLE; }
+    @Override
+    public GameType supportedGameType() {
+        return GameType.WORD_SCRAMBLE;
+    }
 
-    @Override public Optional<Duration> roundDuration(Difficulty difficulty) { return Optional.of(rules.forDifficulty(difficulty).duration()); }
+    @Override
+    public Optional<Duration> roundDuration(Difficulty difficulty) {
+        return Optional.of(rules.forDifficulty(difficulty).duration());
+    }
 
-    @Override public void initializePuzzle(GameRound round, Difficulty difficulty) {
-        if (repository.existsByGameRoundId(round.getId())) throw new IllegalStateException("Puzzle already initialized");
+    @Override
+    public void initializePuzzle(GameRound round, Difficulty difficulty) {
+        if (repository.existsByGameRoundId(round.getId()))
+            throw new IllegalStateException("Puzzle already initialized");
         var puzzle = generator.generate(difficulty);
-        repository.save(new WordScramblePuzzle(round.getId(), puzzle.answer(), puzzle.scrambledLetters(), difficulty, clock.instant()));
+        repository.save(new WordScramblePuzzle(round.getId(), puzzle.answer(), puzzle.scrambledLetters(),
+                difficulty, clock.instant()));
     }
 }

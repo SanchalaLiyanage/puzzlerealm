@@ -35,12 +35,16 @@ class RoundExhaustionRecoveryTest {
         round.activate(NOW, Duration.ofMinutes(3));
         GameSessionRepository sessions = mock(GameSessionRepository.class);
         GameRoundRepository rounds = mock(GameRoundRepository.class);
-        when(sessions.findByIdAndPlayerIdForUpdate(session.getId(), playerId)).thenReturn(Optional.of(session));
-        when(rounds.findTopByGameSessionIdOrderByRoundNumberDesc(session.getId())).thenReturn(Optional.of(round));
-        return new RoundFailureService(sessions, rounds, Clock.fixed(NOW, ZoneOffset.UTC), events, new FishRescueEligibilityService(maxRecoveries));
+        when(sessions.findByIdAndPlayerIdForUpdate(session.getId(), playerId))
+                .thenReturn(Optional.of(session));
+        when(rounds.findTopByGameSessionIdOrderByRoundNumberDesc(session.getId()))
+                .thenReturn(Optional.of(round));
+        return new RoundFailureService(sessions, rounds, Clock.fixed(NOW, ZoneOffset.UTC), events,
+                new FishRescueEligibilityService(maxRecoveries));
     }
 
-    @Test void exhaustedAttemptsOfferRecoveryWhenEligible() {
+    @Test
+    void exhaustedAttemptsOfferRecoveryWhenEligible() {
         service(1).exhaust(session.getId(), playerId);
         assertEquals(GameRoundStatus.EXPIRED, round.getStatus());
         assertEquals(GameSessionStatus.RECOVERY_PENDING, session.getStatus());
@@ -50,7 +54,8 @@ class RoundExhaustionRecoveryTest {
         verify(events).publishEvent(any(RecoveryOfferedEvent.class));
     }
 
-    @Test void exhaustedAttemptsEndTheGameWhenRecoveryIsDisabled() {
+    @Test
+    void exhaustedAttemptsEndTheGameWhenRecoveryIsDisabled() {
         service(0).exhaust(session.getId(), playerId);
         assertEquals(GameRoundStatus.FAILED, round.getStatus());
         assertEquals(GameSessionStatus.FAILED, session.getStatus());
@@ -59,7 +64,8 @@ class RoundExhaustionRecoveryTest {
         verify(events, never()).publishEvent(any(RecoveryOfferedEvent.class));
     }
 
-    @Test void exhaustingAnAlreadyClosedRoundIsANoOp() {
+    @Test
+    void exhaustingAnAlreadyClosedRoundIsANoOp() {
         RoundFailureService failures = service(1);
         round.solve(NOW);
         failures.exhaust(session.getId(), playerId);
@@ -67,10 +73,12 @@ class RoundExhaustionRecoveryTest {
         verifyNoInteractions(events);
     }
 
-    @Test void successfulRecoveryAfterExhaustionRestoresTimeAndGuessesOnceOnly() {
+    @Test
+    void successfulRecoveryAfterExhaustionRestoresTimeAndGuessesOnceOnly() {
         service(1).exhaust(session.getId(), playerId);
         Instant later = NOW.plusSeconds(5);
-        RecoveryContinuationTransition.resume(session, round, later, Duration.ofSeconds(60), Duration.ofMinutes(5), 2);
+        RecoveryContinuationTransition.resume(session, round, later, Duration.ofSeconds(60),
+                Duration.ofMinutes(5), 2);
         assertEquals(GameRoundStatus.ACTIVE, round.getStatus());
         assertEquals(GameSessionStatus.ACTIVE, session.getStatus());
         assertEquals(later.plusSeconds(60), round.getDeadlineAt());
@@ -78,17 +86,20 @@ class RoundExhaustionRecoveryTest {
         assertEquals(1, session.getRecoveryCount());
         assertFalse(round.isAttemptsExhausted());
         // A second reward on the same round must be impossible (idempotency at the domain level).
-        assertThrows(RuntimeException.class, () -> RecoveryContinuationTransition.resume(session, round, later, Duration.ofSeconds(60), Duration.ofMinutes(5), 2));
+        assertThrows(RuntimeException.class, () -> RecoveryContinuationTransition.resume(session, round,
+                later, Duration.ofSeconds(60), Duration.ofMinutes(5), 2));
         assertEquals(2, round.getBonusAttempts());
     }
 
-    @Test void timerRecoveryDoesNotGrantExtraGuesses() {
+    @Test
+    void timerRecoveryDoesNotGrantExtraGuesses() {
         RoundFailureService failures = service(1);
         round.expire(NOW.plusSeconds(181));
         session.loseLife();
         round.grantRecoveryEligibility();
         session.offerRecovery(round.getId());
-        RecoveryContinuationTransition.resume(session, round, NOW.plusSeconds(190), Duration.ofSeconds(60), Duration.ofMinutes(5), 2);
+        RecoveryContinuationTransition.resume(session, round, NOW.plusSeconds(190), Duration.ofSeconds(60),
+                Duration.ofMinutes(5), 2);
         assertEquals(0, round.getBonusAttempts());
         assertNotNull(failures);
     }

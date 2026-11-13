@@ -37,9 +37,15 @@ public class RewardsProjector {
     private final ObjectMapper json;
     private final Clock clock;
 
-    public RewardsProjector(ProcessedDomainEventRepository processed, RewardLedgerRepository ledger, GameSessionRepository sessions,
+    public RewardsProjector(ProcessedDomainEventRepository processed, RewardLedgerRepository ledger,
+            GameSessionRepository sessions,
             RewardAchievementService achievements, ObjectMapper json, Clock clock) {
-        this.processed = processed; this.ledger = ledger; this.sessions = sessions; this.achievements = achievements; this.json = json; this.clock = clock;
+        this.processed = processed;
+        this.ledger = ledger;
+        this.sessions = sessions;
+        this.achievements = achievements;
+        this.json = json;
+        this.clock = clock;
     }
 
     @EventListener
@@ -47,8 +53,10 @@ public class RewardsProjector {
     public void on(DispatchedDomainEvent event) {
         boolean round = EventTypes.ROUND_SOLVED.equals(event.eventType());
         boolean ocean = EventTypes.OCEAN_QUEST_CHALLENGE_SOLVED.equals(event.eventType());
-        if (!round && !ocean) return;
-        if (processed.existsByConsumerAndEventId(CONSUMER, event.eventId()) || ledger.existsByEventId(event.eventId())) {
+        if (!round && !ocean)
+            return;
+        if (processed.existsByConsumerAndEventId(CONSUMER, event.eventId())
+                || ledger.existsByEventId(event.eventId())) {
             log.info("rewards_event_skipped reason=already_processed eventId={}", event.eventId());
             return;
         }
@@ -56,12 +64,14 @@ public class RewardsProjector {
         UUID playerId = UUID.fromString(payload.required("playerId").asText());
         int points = payload.path(round ? "earnedScore" : "points").asInt(0);
         String source = round
-                ? sessions.findById(UUID.fromString(payload.required("sessionId").asText())).map(s -> s.getGameType().name()).orElse(null)
+                ? sessions.findById(UUID.fromString(payload.required("sessionId").asText()))
+                        .map(s -> s.getGameType().name()).orElse(null)
                 : RewardAchievementService.OCEAN_QUEST_SOURCE;
         if (source == null || points <= 0) {
             log.info("rewards_event_skipped reason=no_points eventId={}", event.eventId());
         } else {
-            ledger.save(RewardLedgerEntry.earned(event.eventId(), playerId, source, points, occurredAt(payload)));
+            ledger.save(
+                    RewardLedgerEntry.earned(event.eventId(), playerId, source, points, occurredAt(payload)));
             achievements.evaluate(playerId);
         }
         processed.save(new ProcessedDomainEvent(CONSUMER, event.eventId(), clock.instant()));
@@ -76,7 +86,8 @@ public class RewardsProjector {
         try {
             return json.readTree(event.payload());
         } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Malformed " + event.eventType() + " payload for event " + event.eventId(), ex);
+            throw new IllegalStateException(
+                    "Malformed " + event.eventType() + " payload for event " + event.eventId(), ex);
         }
     }
 }

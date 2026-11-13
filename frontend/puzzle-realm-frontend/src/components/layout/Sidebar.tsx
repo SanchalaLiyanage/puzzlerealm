@@ -10,7 +10,15 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
       : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
   }`
 
-function NavGroup({ items, onNavigate, label }: { items: AppNavItem[]; onNavigate: () => void; label: string }) {
+function NavGroup({
+  items,
+  onNavigate,
+  label,
+}: {
+  items: AppNavItem[]
+  onNavigate: () => void
+  label: string
+}) {
   return (
     <nav aria-label={label}>
       <ul className="space-y-1.5">
@@ -19,7 +27,10 @@ function NavGroup({ items, onNavigate, label }: { items: AppNavItem[]; onNavigat
             <NavLink to={to} onClick={onNavigate} className={linkClass}>
               {({ isActive }) => (
                 <>
-                  <Icon className={`size-5 shrink-0 ${isActive ? 'text-gold-400' : 'text-slate-300 group-hover:text-white'}`} aria-hidden="true" />
+                  <Icon
+                    className={`size-5 shrink-0 ${isActive ? 'text-gold-400' : 'text-slate-300 group-hover:text-white'}`}
+                    aria-hidden="true"
+                  />
                   {text}
                 </>
               )}
@@ -40,7 +51,13 @@ interface SidebarProps {
 export function Sidebar({ open, onClose }: SidebarProps) {
   return (
     <>
-      {open && <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" onClick={onClose} aria-hidden="true" />}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
       <aside
         id="app-sidebar"
         aria-label="Sidebar"

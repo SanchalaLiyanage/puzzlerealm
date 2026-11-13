@@ -27,10 +27,15 @@ class SettingsValuesTest {
 
     @Test
     void eachGroupIsDetectedIndependently() {
-        assertEquals(List.of("appearance"), base.changedSections(new SettingsValues(TextSize.LARGE, false, DifficultyPreference.EASY, true, true, false, true)));
-        assertEquals(List.of("appearance"), base.changedSections(new SettingsValues(TextSize.MEDIUM, true, DifficultyPreference.EASY, true, true, false, true)));
-        assertEquals(List.of("gameplay"), base.changedSections(new SettingsValues(TextSize.MEDIUM, false, DifficultyPreference.HARD, true, true, false, true)));
-        assertEquals(List.of("notifications"), base.changedSections(new SettingsValues(TextSize.MEDIUM, false, DifficultyPreference.EASY, true, true, true, true)));
-        assertEquals(List.of("privacy"), base.changedSections(new SettingsValues(TextSize.MEDIUM, false, DifficultyPreference.EASY, true, true, false, false)));
+        assertEquals(List.of("appearance"), base.changedSections(new SettingsValues(TextSize.LARGE, false,
+                DifficultyPreference.EASY, true, true, false, true)));
+        assertEquals(List.of("appearance"), base.changedSections(new SettingsValues(TextSize.MEDIUM, true,
+                DifficultyPreference.EASY, true, true, false, true)));
+        assertEquals(List.of("gameplay"), base.changedSections(new SettingsValues(TextSize.MEDIUM, false,
+                DifficultyPreference.HARD, true, true, false, true)));
+        assertEquals(List.of("notifications"), base.changedSections(new SettingsValues(TextSize.MEDIUM, false,
+                DifficultyPreference.EASY, true, true, true, true)));
+        assertEquals(List.of("privacy"), base.changedSections(new SettingsValues(TextSize.MEDIUM, false,
+                DifficultyPreference.EASY, true, true, false, false)));
     }
 }

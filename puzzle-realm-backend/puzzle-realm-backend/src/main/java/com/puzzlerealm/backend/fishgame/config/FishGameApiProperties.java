@@ -10,14 +10,23 @@ public record FishGameApiProperties(String url, Duration connectTimeout, Duratio
         Duration circuitBreakerResetDuration) {
     @ConstructorBinding
     public FishGameApiProperties {
-        if (url == null || url.isBlank()) url = "https://marcconrad.com/uob/fish/api.php";
-        if (connectTimeout == null) connectTimeout = Duration.ofSeconds(3);
-        if (readTimeout == null) readTimeout = Duration.ofSeconds(5);
-        if (maxRetryAttempts < 0) maxRetryAttempts = 2;
-        if (retryBackoff == null || retryBackoff.isNegative() || retryBackoff.isZero()) retryBackoff = Duration.ofMillis(200);
-        if (circuitBreakerFailureThreshold < 1) circuitBreakerFailureThreshold = 5;
-        if (circuitBreakerResetDuration == null || circuitBreakerResetDuration.isNegative() || circuitBreakerResetDuration.isZero()) circuitBreakerResetDuration = Duration.ofSeconds(30);
+        if (url == null || url.isBlank())
+            url = "https://marcconrad.com/uob/fish/api.php";
+        if (connectTimeout == null)
+            connectTimeout = Duration.ofSeconds(3);
+        if (readTimeout == null)
+            readTimeout = Duration.ofSeconds(5);
+        if (maxRetryAttempts < 0)
+            maxRetryAttempts = 2;
+        if (retryBackoff == null || retryBackoff.isNegative() || retryBackoff.isZero())
+            retryBackoff = Duration.ofMillis(200);
+        if (circuitBreakerFailureThreshold < 1)
+            circuitBreakerFailureThreshold = 5;
+        if (circuitBreakerResetDuration == null || circuitBreakerResetDuration.isNegative()
+                || circuitBreakerResetDuration.isZero())
+            circuitBreakerResetDuration = Duration.ofSeconds(30);
     }
+
     public FishGameApiProperties(String url, Duration connectTimeout, Duration readTimeout) {
         this(url, connectTimeout, readTimeout, 2, Duration.ofMillis(200), 5, Duration.ofSeconds(30));
     }

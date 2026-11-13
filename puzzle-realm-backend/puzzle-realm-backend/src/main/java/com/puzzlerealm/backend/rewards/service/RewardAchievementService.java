@@ -34,7 +34,11 @@ public class RewardAchievementService {
 
     public RewardAchievementService(RewardLedgerRepository ledger, RewardRedemptionRepository redemptions,
             RewardAchievementUnlockRepository unlocks, DomainEventOutboxService outbox, Clock clock) {
-        this.ledger = ledger; this.redemptions = redemptions; this.unlocks = unlocks; this.outbox = outbox; this.clock = clock;
+        this.ledger = ledger;
+        this.redemptions = redemptions;
+        this.unlocks = unlocks;
+        this.outbox = outbox;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -55,9 +59,11 @@ public class RewardAchievementService {
         Set<RewardAchievement> fresh = EnumSet.noneOf(RewardAchievement.class);
         Instant now = clock.instant();
         for (RewardAchievement achievement : RewardAchievement.values()) {
-            if (already.contains(achievement) || !achievement.reachedBy(stats)) continue;
+            if (already.contains(achievement) || !achievement.reachedBy(stats))
+                continue;
             unlocks.save(new RewardAchievementUnlock(playerId, achievement, now));
-            outbox.record(EventTypes.REWARD_ACHIEVEMENT_UNLOCKED, "Player", playerId, new AchievementUnlocked(playerId, achievement.name(), now));
+            outbox.record(EventTypes.REWARD_ACHIEVEMENT_UNLOCKED, "Player", playerId,
+                    new AchievementUnlocked(playerId, achievement.name(), now));
             fresh.add(achievement);
         }
         return fresh;

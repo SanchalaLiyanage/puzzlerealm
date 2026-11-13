@@ -22,7 +22,11 @@ export function AppHeader({ menuOpen, onMenuToggle }: AppHeaderProps) {
       </button>
 
       <div className="ml-auto flex items-center gap-4">
-        <button type="button" aria-label="Notifications" className="relative grid size-10 place-items-center rounded-full text-white transition hover:bg-white/10">
+        <button
+          type="button"
+          aria-label="Notifications"
+          className="relative grid size-10 place-items-center rounded-full text-white transition hover:bg-white/10"
+        >
           <Bell className="size-6" aria-hidden="true" />
         </button>
         <UserMenu />

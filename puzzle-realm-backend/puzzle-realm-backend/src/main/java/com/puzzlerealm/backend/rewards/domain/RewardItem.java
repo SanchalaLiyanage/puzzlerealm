@@ -19,18 +19,37 @@ public enum RewardItem {
     private final int limitPerPlayer;
 
     RewardItem(String title, String description, String icon, int cost, int limitPerPlayer) {
-        this.title = title; this.description = description; this.icon = icon; this.cost = cost; this.limitPerPlayer = limitPerPlayer;
+        this.title = title;
+        this.description = description;
+        this.icon = icon;
+        this.cost = cost;
+        this.limitPerPlayer = limitPerPlayer;
     }
 
-    public String title() { return title; }
-    public String description() { return description; }
-    public String icon() { return icon; }
-    public int cost() { return cost; }
-    public int limitPerPlayer() { return limitPerPlayer; }
+    public String title() {
+        return title;
+    }
+
+    public String description() {
+        return description;
+    }
+
+    public String icon() {
+        return icon;
+    }
+
+    public int cost() {
+        return cost;
+    }
+
+    public int limitPerPlayer() {
+        return limitPerPlayer;
+    }
 
     /** Parses a client-supplied code; an unknown value is a bad request ({@link IllegalArgumentException}). */
     public static RewardItem fromCode(String code) {
-        if (code == null) throw new IllegalArgumentException("Reward code is required");
+        if (code == null)
+            throw new IllegalArgumentException("Reward code is required");
         return valueOf(code.trim().toUpperCase(Locale.ROOT));
     }
 }

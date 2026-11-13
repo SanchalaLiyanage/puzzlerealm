@@ -43,17 +43,24 @@ public class SettingsService {
     private final DomainEventOutboxService outbox;
     private final Clock clock;
 
-    public SettingsService(CurrentUserProvider current, PlayerProfileRepository profiles, PlayerSettingsRepository settings,
+    public SettingsService(CurrentUserProvider current, PlayerProfileRepository profiles,
+            PlayerSettingsRepository settings,
             UserRepository users, PasswordEncoder encoder, DomainEventOutboxService outbox, Clock clock) {
-        this.current = current; this.profiles = profiles; this.settings = settings; this.users = users;
-        this.encoder = encoder; this.outbox = outbox; this.clock = clock;
+        this.current = current;
+        this.profiles = profiles;
+        this.settings = settings;
+        this.users = users;
+        this.encoder = encoder;
+        this.outbox = outbox;
+        this.clock = clock;
     }
 
     /** A player who never saved anything gets the defaults; no row is written by a read. */
     @Transactional(readOnly = true)
     public SettingsResponse get() {
         UUID playerId = profile().getId();
-        return settings.findById(playerId).map(SettingsService::toResponse).orElseGet(() -> toResponse(SettingsValues.defaults(), null));
+        return settings.findById(playerId).map(SettingsService::toResponse)
+                .orElseGet(() -> toResponse(SettingsValues.defaults(), null));
     }
 
     /**
@@ -77,7 +84,8 @@ public class SettingsService {
      */
     @Transactional
     public void changePassword(ChangePasswordRequest request) {
-        User user = users.findById(current.userId()).orElseThrow(() -> new ResourceNotFoundException("Account was not found"));
+        User user = users.findById(current.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Account was not found"));
         if (!encoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new IncorrectPasswordException("Your current password is incorrect");
         }
@@ -87,32 +95,42 @@ public class SettingsService {
         Instant now = clock.instant();
         user.changePasswordHash(encoder.encode(request.newPassword()), now);
         users.save(user);
-        outbox.record(EventTypes.PASSWORD_CHANGED, "User", user.getId(), new PasswordChanged(user.getId(), profile().getId(), now));
+        outbox.record(EventTypes.PASSWORD_CHANGED, "User", user.getId(),
+                new PasswordChanged(user.getId(), profile().getId(), now));
     }
 
     private SettingsResponse save(SettingsValues next) {
         PlayerProfile player = profile();
         UUID playerId = player.getId();
-        profiles.findByIdForUpdate(playerId).orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
+        profiles.findByIdForUpdate(playerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
         Instant now = clock.instant();
 
         PlayerSettings row = settings.findById(playerId).orElse(null);
         SettingsValues before = row == null ? SettingsValues.defaults() : row.values();
-        if (row == null) row = new PlayerSettings(playerId, next, now); else row.apply(next, now);
+        if (row == null)
+            row = new PlayerSettings(playerId, next, now);
+        else
+            row.apply(next, now);
         settings.save(row);
 
         List<String> changed = before.changedSections(next);
-        if (!changed.isEmpty()) outbox.record(EventTypes.SETTINGS_UPDATED, "PlayerSettings", playerId, new Updated(playerId, changed, now));
+        if (!changed.isEmpty())
+            outbox.record(EventTypes.SETTINGS_UPDATED, "PlayerSettings", playerId,
+                    new Updated(playerId, changed, now));
         return toResponse(row);
     }
 
     private PlayerProfile profile() {
-        return profiles.findByUserId(current.userId()).orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
+        return profiles.findByUserId(current.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
     }
 
     static SettingsValues toValues(UpdateSettingsRequest r) {
-        return new SettingsValues(r.appearance().textSize(), r.appearance().reducedMotion(), r.gameplay().preferredDifficulty(),
-                r.notifications().rewardAlerts(), r.notifications().leaderboardAlerts(), r.notifications().weeklyDigest(), r.privacy().showOnLeaderboard());
+        return new SettingsValues(r.appearance().textSize(), r.appearance().reducedMotion(),
+                r.gameplay().preferredDifficulty(),
+                r.notifications().rewardAlerts(), r.notifications().leaderboardAlerts(),
+                r.notifications().weeklyDigest(), r.privacy().showOnLeaderboard());
     }
 
     private static SettingsResponse toResponse(PlayerSettings row) {
@@ -120,7 +138,9 @@ public class SettingsService {
     }
 
     static SettingsResponse toResponse(SettingsValues v, Instant updatedAt) {
-        return new SettingsResponse(new Appearance(v.textSize(), v.reducedMotion()), new Gameplay(v.preferredDifficulty()),
-                new Notifications(v.rewardAlerts(), v.leaderboardAlerts(), v.weeklyDigest()), new Privacy(v.showOnLeaderboard()), updatedAt);
+        return new SettingsResponse(new Appearance(v.textSize(), v.reducedMotion()),
+                new Gameplay(v.preferredDifficulty()),
+                new Notifications(v.rewardAlerts(), v.leaderboardAlerts(), v.weeklyDigest()),
+                new Privacy(v.showOnLeaderboard()), updatedAt);
     }
 }

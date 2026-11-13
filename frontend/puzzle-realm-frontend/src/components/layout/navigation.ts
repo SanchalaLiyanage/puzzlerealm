@@ -1,4 +1,12 @@
-import { ChartNoAxesColumn, Gamepad2, Gift, LayoutDashboard, Settings, UserRound, type LucideIcon } from 'lucide-react'
+import {
+  ChartNoAxesColumn,
+  Gamepad2,
+  Gift,
+  LayoutDashboard,
+  Settings,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react'
 
 export interface AppNavItem {
   label: string

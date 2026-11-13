@@ -19,14 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class LeaderboardController {
     private final LeaderboardService service;
 
-    public LeaderboardController(LeaderboardService service) { this.service = service; }
+    public LeaderboardController(LeaderboardService service) {
+        this.service = service;
+    }
 
     /** game: OVERALL | CODEBREAK | WORD_SCRAMBLE | OCEAN_QUEST; range: DAILY | WEEKLY | MONTHLY | ALL_TIME. */
     @GetMapping
-    public LeaderboardResponse leaderboard(@RequestParam(defaultValue = "OVERALL") String game, @RequestParam(defaultValue = "ALL_TIME") String range,
+    public LeaderboardResponse leaderboard(@RequestParam(defaultValue = "OVERALL") String game,
+            @RequestParam(defaultValue = "ALL_TIME") String range,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         String g = game.toUpperCase(Locale.ROOT);
         LeaderboardGame selected = "OVERALL".equals(g) ? null : LeaderboardGame.valueOf(g);
-        return service.leaderboard(selected, LeaderboardRange.valueOf(range.toUpperCase(Locale.ROOT)), page, size);
+        return service.leaderboard(selected, LeaderboardRange.valueOf(range.toUpperCase(Locale.ROOT)), page,
+                size);
     }
 }

@@ -25,23 +25,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class SettingsController {
     private final SettingsService service;
 
-    public SettingsController(SettingsService service) { this.service = service; }
+    public SettingsController(SettingsService service) {
+        this.service = service;
+    }
 
     @Operation(summary = "Read preferences (defaults until the first save)")
     @GetMapping
-    public SettingsResponse get() { return service.get(); }
+    public SettingsResponse get() {
+        return service.get();
+    }
 
     @Operation(summary = "Replace all preferences")
     @PutMapping
-    public SettingsResponse update(@Valid @RequestBody UpdateSettingsRequest request) { return service.update(request); }
+    public SettingsResponse update(@Valid @RequestBody UpdateSettingsRequest request) {
+        return service.update(request);
+    }
 
     @Operation(summary = "Restore the default preferences")
     @DeleteMapping
-    public SettingsResponse reset() { return service.reset(); }
+    public SettingsResponse reset() {
+        return service.reset();
+    }
 
     /** 400 with code INCORRECT_PASSWORD when the current password is wrong. Shares the strict credential rate limit. */
     @Operation(summary = "Change the account password")
     @PostMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@Valid @RequestBody ChangePasswordRequest request) { service.changePassword(request); }
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        service.changePassword(request);
+    }
 }

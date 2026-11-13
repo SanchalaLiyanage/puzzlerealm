@@ -56,7 +56,8 @@ class SettingsServiceTest {
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final DomainEventOutboxService outbox = mock(DomainEventOutboxService.class);
     private final User user = mock(User.class);
-    private final SettingsService service = new SettingsService(current, profiles, settings, users, encoder, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final SettingsService service = new SettingsService(current, profiles, settings, users, encoder,
+            outbox, Clock.fixed(NOW, ZoneOffset.UTC));
 
     SettingsServiceTest() {
         PlayerProfile profile = mock(PlayerProfile.class);
@@ -70,8 +71,10 @@ class SettingsServiceTest {
         when(user.getPasswordHash()).thenReturn("stored-hash");
     }
 
-    private static UpdateSettingsRequest request(TextSize size, boolean reduced, DifficultyPreference difficulty, boolean showOnBoard) {
-        return new UpdateSettingsRequest(new Appearance(size, reduced), new Gameplay(difficulty), new Notifications(true, false, true), new Privacy(showOnBoard));
+    private static UpdateSettingsRequest request(TextSize size, boolean reduced,
+            DifficultyPreference difficulty, boolean showOnBoard) {
+        return new UpdateSettingsRequest(new Appearance(size, reduced), new Gameplay(difficulty),
+                new Notifications(true, false, true), new Privacy(showOnBoard));
     }
 
     @Test
@@ -87,7 +90,8 @@ class SettingsServiceTest {
 
     @Test
     void theFirstSaveInsertsARowUnderTheProfileLockAndAnnouncesWhatChanged() {
-        SettingsResponse response = service.update(request(TextSize.LARGE, true, DifficultyPreference.HARD, false));
+        SettingsResponse response = service
+                .update(request(TextSize.LARGE, true, DifficultyPreference.HARD, false));
 
         verify(profiles).findByIdForUpdate(playerId);
         ArgumentCaptor<PlayerSettings> saved = ArgumentCaptor.forClass(PlayerSettings.class);
@@ -97,18 +101,22 @@ class SettingsServiceTest {
         assertEquals(NOW, response.updatedAt());
 
         ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
-        verify(outbox).record(eq(EventTypes.SETTINGS_UPDATED), eq("PlayerSettings"), eq(playerId), payload.capture());
+        verify(outbox).record(eq(EventTypes.SETTINGS_UPDATED), eq("PlayerSettings"), eq(playerId),
+                payload.capture());
         // The event names the groups that changed, never the values.
-        assertEquals(List.of("appearance", "gameplay", "notifications", "privacy"), ((Updated) payload.getValue()).sections());
+        assertEquals(List.of("appearance", "gameplay", "notifications", "privacy"),
+                ((Updated) payload.getValue()).sections());
     }
 
     @Test
     void savingTheCurrentValuesAgainUpdatesTheRowButPublishesNoEvent() {
-        SettingsValues stored = new SettingsValues(TextSize.SMALL, false, DifficultyPreference.MEDIUM, true, false, true, true);
+        SettingsValues stored = new SettingsValues(TextSize.SMALL, false, DifficultyPreference.MEDIUM, true,
+                false, true, true);
         PlayerSettings row = new PlayerSettings(playerId, stored, NOW.minusSeconds(60));
         when(settings.findById(playerId)).thenReturn(Optional.of(row));
 
-        SettingsResponse response = service.update(request(TextSize.SMALL, false, DifficultyPreference.MEDIUM, true));
+        SettingsResponse response = service
+                .update(request(TextSize.SMALL, false, DifficultyPreference.MEDIUM, true));
 
         assertEquals(NOW, response.updatedAt());
         verify(settings).save(row);
@@ -117,8 +125,10 @@ class SettingsServiceTest {
 
     @Test
     void onlyTheChangedSectionIsAnnounced() {
-        SettingsValues stored = new SettingsValues(TextSize.MEDIUM, false, DifficultyPreference.EASY, true, false, true, true);
-        when(settings.findById(playerId)).thenReturn(Optional.of(new PlayerSettings(playerId, stored, NOW.minusSeconds(60))));
+        SettingsValues stored = new SettingsValues(TextSize.MEDIUM, false, DifficultyPreference.EASY, true,
+                false, true, true);
+        when(settings.findById(playerId))
+                .thenReturn(Optional.of(new PlayerSettings(playerId, stored, NOW.minusSeconds(60))));
 
         service.update(request(TextSize.MEDIUM, false, DifficultyPreference.EASY, false));
 
@@ -129,8 +139,10 @@ class SettingsServiceTest {
 
     @Test
     void resetRestoresTheDefaults() {
-        SettingsValues custom = new SettingsValues(TextSize.LARGE, true, DifficultyPreference.HARD, false, false, true, false);
-        when(settings.findById(playerId)).thenReturn(Optional.of(new PlayerSettings(playerId, custom, NOW.minusSeconds(60))));
+        SettingsValues custom = new SettingsValues(TextSize.LARGE, true, DifficultyPreference.HARD, false,
+                false, true, false);
+        when(settings.findById(playerId))
+                .thenReturn(Optional.of(new PlayerSettings(playerId, custom, NOW.minusSeconds(60))));
 
         SettingsResponse response = service.reset();
 
@@ -157,14 +169,16 @@ class SettingsServiceTest {
         verify(users).save(user);
         ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
         verify(outbox).record(eq(EventTypes.PASSWORD_CHANGED), eq("User"), eq(userId), payload.capture());
-        assertFalse(payload.getValue().toString().contains("password-"), "the event must never carry a secret");
+        assertFalse(payload.getValue().toString().contains("password-"),
+                "the event must never carry a secret");
     }
 
     @Test
     void aWrongCurrentPasswordChangesNothing() {
         when(encoder.matches("wrong-password-1", "stored-hash")).thenReturn(false);
 
-        assertThrows(IncorrectPasswordException.class, () -> service.changePassword(new ChangePasswordRequest("wrong-password-1", "new-password-456")));
+        assertThrows(IncorrectPasswordException.class, () -> service
+                .changePassword(new ChangePasswordRequest("wrong-password-1", "new-password-456")));
 
         verify(user, never()).changePasswordHash(any(), any());
         verify(outbox, never()).record(any(), any(), any(), any());
@@ -174,7 +188,8 @@ class SettingsServiceTest {
     void reusingTheCurrentPasswordIsRejected() {
         when(encoder.matches("same-password-123", "stored-hash")).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> service.changePassword(new ChangePasswordRequest("same-password-123", "same-password-123")));
+        assertThrows(IllegalArgumentException.class, () -> service
+                .changePassword(new ChangePasswordRequest("same-password-123", "same-password-123")));
 
         verify(user, never()).changePasswordHash(any(), any());
     }

@@ -16,17 +16,29 @@ import java.util.UUID;
 @Entity
 @Table(name = "player_settings")
 public class PlayerSettings {
-    @Id private UUID playerId;
-    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 8) private TextSize textSize;
-    @Column(nullable = false) private boolean reducedMotion;
-    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 8) private DifficultyPreference preferredDifficulty;
-    @Column(nullable = false) private boolean rewardAlerts;
-    @Column(nullable = false) private boolean leaderboardAlerts;
-    @Column(nullable = false) private boolean weeklyDigest;
-    @Column(nullable = false) private boolean showOnLeaderboard;
-    @Column(nullable = false) private Instant updatedAt;
+    @Id
+    private UUID playerId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 8)
+    private TextSize textSize;
+    @Column(nullable = false)
+    private boolean reducedMotion;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 8)
+    private DifficultyPreference preferredDifficulty;
+    @Column(nullable = false)
+    private boolean rewardAlerts;
+    @Column(nullable = false)
+    private boolean leaderboardAlerts;
+    @Column(nullable = false)
+    private boolean weeklyDigest;
+    @Column(nullable = false)
+    private boolean showOnLeaderboard;
+    @Column(nullable = false)
+    private Instant updatedAt;
 
-    protected PlayerSettings() { }
+    protected PlayerSettings() {
+    }
 
     public PlayerSettings(UUID playerId, SettingsValues values, Instant now) {
         this.playerId = playerId;
@@ -34,15 +46,26 @@ public class PlayerSettings {
     }
 
     public void apply(SettingsValues v, Instant now) {
-        textSize = v.textSize(); reducedMotion = v.reducedMotion(); preferredDifficulty = v.preferredDifficulty();
-        rewardAlerts = v.rewardAlerts(); leaderboardAlerts = v.leaderboardAlerts(); weeklyDigest = v.weeklyDigest();
-        showOnLeaderboard = v.showOnLeaderboard(); updatedAt = now;
+        textSize = v.textSize();
+        reducedMotion = v.reducedMotion();
+        preferredDifficulty = v.preferredDifficulty();
+        rewardAlerts = v.rewardAlerts();
+        leaderboardAlerts = v.leaderboardAlerts();
+        weeklyDigest = v.weeklyDigest();
+        showOnLeaderboard = v.showOnLeaderboard();
+        updatedAt = now;
     }
 
     public SettingsValues values() {
-        return new SettingsValues(textSize, reducedMotion, preferredDifficulty, rewardAlerts, leaderboardAlerts, weeklyDigest, showOnLeaderboard);
+        return new SettingsValues(textSize, reducedMotion, preferredDifficulty, rewardAlerts,
+                leaderboardAlerts, weeklyDigest, showOnLeaderboard);
     }
 
-    public UUID getPlayerId() { return playerId; }
-    public Instant getUpdatedAt() { return updatedAt; }
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
 }

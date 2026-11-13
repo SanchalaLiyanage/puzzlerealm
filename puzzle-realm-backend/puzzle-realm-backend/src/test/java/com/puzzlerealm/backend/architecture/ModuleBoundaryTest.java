@@ -23,31 +23,38 @@ class ModuleBoundaryTest {
         }
     }
 
-    @Test void gameModuleDoesNotDependOnFishRescue() throws IOException {
+    @Test
+    void gameModuleDoesNotDependOnFishRescue() throws IOException {
         for (Path file : javaFiles("game")) {
             String source = Files.readString(file);
-            assertTrue(!source.contains("com.puzzlerealm.backend.fishrescue"), file + " must not import fishrescue");
+            assertTrue(!source.contains("com.puzzlerealm.backend.fishrescue"),
+                    file + " must not import fishrescue");
         }
     }
 
-    @Test void eventModuleDoesNotDependOnFeatureModules() throws IOException {
+    @Test
+    void eventModuleDoesNotDependOnFeatureModules() throws IOException {
         for (Path file : javaFiles("event")) {
             String source = Files.readString(file);
-            for (String feature : List.of("game", "fishrescue", "auth", "rewards", "leaderboard", "statistics", "oceanquest")) {
+            for (String feature : List.of("game", "fishrescue", "auth", "rewards", "leaderboard",
+                    "statistics", "oceanquest")) {
                 assertTrue(!source.contains("com.puzzlerealm.backend." + feature + "."),
                         file + " must not import " + feature + " (events are a shared contract)");
             }
         }
     }
 
-    @Test void controllersNeverImportRepositories() throws IOException {
+    @Test
+    void controllersNeverImportRepositories() throws IOException {
         try (Stream<Path> modules = Files.list(ROOT)) {
             for (Path module : modules.filter(Files::isDirectory).collect(Collectors.toList())) {
                 Path controllers = module.resolve("controller");
-                if (!Files.isDirectory(controllers)) continue;
+                if (!Files.isDirectory(controllers))
+                    continue;
                 for (Path file : javaFiles(ROOT.relativize(controllers).toString())) {
                     String source = Files.readString(file);
-                    assertTrue(!source.contains(".repository."), file + " must go through a service, not a repository");
+                    assertTrue(!source.contains(".repository."),
+                            file + " must go through a service, not a repository");
                 }
             }
         }

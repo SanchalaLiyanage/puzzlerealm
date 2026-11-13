@@ -20,6 +20,7 @@ import org.springframework.util.StringUtils;
 @Configuration
 public class OAuthClientConfig {
     public static final String GOOGLE = "google";
+
     @Bean
     @ConditionalOnExpression("!'${app.oauth.google.client-id:}'.isBlank()")
     ClientRegistrationRepository clientRegistrationRepository(

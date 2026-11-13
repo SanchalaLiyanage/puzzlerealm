@@ -2,7 +2,8 @@ const numberFormat = new Intl.NumberFormat('en-US')
 
 export const formatPoints = (value: number) => numberFormat.format(value)
 
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Per-reward accent so each card keeps the glow colour of the design. */
 export const ACCENTS: Record<string, { card: string; icon: string }> = {

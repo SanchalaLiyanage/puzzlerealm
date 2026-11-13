@@ -23,7 +23,8 @@ export const showcaseGames: GameShowcaseItem[] = [
     description: 'Guess the secret code with logic and deduction.',
     art: codebreakArt,
     artAlt: 'A glowing combination padlock',
-    frameClass: 'border-sky-400/50 bg-linear-to-br from-[#0b2a45] to-[#071727] shadow-[0_0_30px_rgba(14,165,233,0.18)]',
+    frameClass:
+      'border-sky-400/50 bg-linear-to-br from-[#0b2a45] to-[#071727] shadow-[0_0_30px_rgba(14,165,233,0.18)]',
     accentClass: 'bg-sky-400',
     to: '/play',
   },
@@ -33,7 +34,8 @@ export const showcaseGames: GameShowcaseItem[] = [
     description: 'Unscramble the letters and find the hidden word.',
     art: wordArt,
     artAlt: 'Wooden letter tiles spelling WORD',
-    frameClass: 'border-amber-500/50 bg-linear-to-br from-[#3a2410] to-[#1a1108] shadow-[0_0_30px_rgba(245,158,11,0.15)]',
+    frameClass:
+      'border-amber-500/50 bg-linear-to-br from-[#3a2410] to-[#1a1108] shadow-[0_0_30px_rgba(245,158,11,0.15)]',
     accentClass: 'bg-amber-400',
     to: '/play',
   },
@@ -43,7 +45,8 @@ export const showcaseGames: GameShowcaseItem[] = [
     description: 'Dive through fish-counting missions and climb the leaderboard.',
     art: fishArt,
     artAlt: 'A clownfish swimming above coral',
-    frameClass: 'border-cyan-400/60 bg-linear-to-br from-[#0a4a5c] to-[#06202c] shadow-[0_0_30px_rgba(34,211,238,0.2)]',
+    frameClass:
+      'border-cyan-400/60 bg-linear-to-br from-[#0a4a5c] to-[#06202c] shadow-[0_0_30px_rgba(34,211,238,0.2)]',
     accentClass: 'bg-cyan-300',
     to: '/games/ocean-quest',
   },

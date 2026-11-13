@@ -9,5 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PlayerGameStatisticsRepository extends JpaRepository<PlayerGameStatistics, UUID> {
     Optional<PlayerGameStatistics> findByPlayerIdAndGameType(UUID playerId, GameType gameType);
+
     List<PlayerGameStatistics> findByPlayerId(UUID playerId);
 }

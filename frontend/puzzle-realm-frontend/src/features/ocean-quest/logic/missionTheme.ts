@@ -33,7 +33,13 @@ const themes: Record<string, MissionTheme> = {
   },
 }
 
-const fallback: MissionTheme = { icon: Fish, depth: 'Open water', frame: 'border-white/15 from-[#0b1b2d] to-[#06121f]', accent: 'bg-slate-300', text: 'text-slate-300' }
+const fallback: MissionTheme = {
+  icon: Fish,
+  depth: 'Open water',
+  frame: 'border-white/15 from-[#0b1b2d] to-[#06121f]',
+  accent: 'bg-slate-300',
+  text: 'text-slate-300',
+}
 
 export const missionTheme = (code: string): MissionTheme => themes[code] ?? fallback
 

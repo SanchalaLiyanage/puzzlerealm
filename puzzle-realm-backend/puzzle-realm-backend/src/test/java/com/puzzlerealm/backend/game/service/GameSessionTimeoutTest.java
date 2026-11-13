@@ -37,7 +37,8 @@ class GameSessionTimeoutTest {
             mock(GameRoundLifecycleService.class), failures, mock(DifficultyRuleBook.class), List.of(),
             mock(RecoveryStatusSource.class), 1);
 
-    @Test void timeoutUsesPlayerProfileIdForOwnership() {
+    @Test
+    void timeoutUsesPlayerProfileIdForOwnership() {
         GameRound round = mock(GameRound.class);
         GameSession session = mock(GameSession.class);
         when(player.id()).thenReturn(profileId);
@@ -53,14 +54,17 @@ class GameSessionTimeoutTest {
         assertEquals(GameSessionStatus.ACTIVE, response.sessionStatus());
     }
 
-    @Test void ownershipFailureFromFailureServiceIsPropagated() {
+    @Test
+    void ownershipFailureFromFailureServiceIsPropagated() {
         when(player.id()).thenReturn(profileId);
-        when(failures.expire(sessionId, profileId)).thenThrow(new ResourceNotFoundException("Game session was not found"));
+        when(failures.expire(sessionId, profileId))
+                .thenThrow(new ResourceNotFoundException("Game session was not found"));
 
         assertThrows(ResourceNotFoundException.class, () -> service.timeout(sessionId));
     }
 
-    @Test void missingPlayerProfileStopsBeforeAnyStateChange() {
+    @Test
+    void missingPlayerProfileStopsBeforeAnyStateChange() {
         when(player.id()).thenThrow(new ResourceNotFoundException("Player profile was not found"));
 
         assertThrows(ResourceNotFoundException.class, () -> service.timeout(sessionId));

@@ -41,58 +41,94 @@ class PlayerStatisticsProjectorTest {
     private final ProcessedDomainEventRepository processed = mock(ProcessedDomainEventRepository.class);
     private final PlayerGameStatisticsRepository statistics = mock(PlayerGameStatisticsRepository.class);
     private final GameSessionRepository sessions = mock(GameSessionRepository.class);
-    private final PlayerStatisticsProjector projector = new PlayerStatisticsProjector(processed, statistics, sessions, json, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final PlayerStatisticsProjector projector = new PlayerStatisticsProjector(processed, statistics,
+            sessions, json, Clock.fixed(NOW, ZoneOffset.UTC));
     private final UUID playerId = UUID.randomUUID();
-    private final GameSession session = new GameSession(playerId, GameType.WORD_SCRAMBLE, Difficulty.EASY, NOW, NOW.plusSeconds(120));
+    private final GameSession session = new GameSession(playerId, GameType.WORD_SCRAMBLE, Difficulty.EASY,
+            NOW, NOW.plusSeconds(120));
     private final Map<GameType, PlayerGameStatistics> rows = new HashMap<>();
     private final Set<UUID> ledger = new HashSet<>();
 
     PlayerStatisticsProjectorTest() {
         when(sessions.findById(session.getId())).thenReturn(Optional.of(session));
-        when(statistics.findByPlayerIdAndGameType(any(), any())).thenAnswer(i -> Optional.ofNullable(rows.get(i.<GameType>getArgument(1))));
-        when(statistics.save(any())).thenAnswer(i -> { PlayerGameStatistics row = i.getArgument(0); rows.put(row.getGameType(), row); return row; });
-        when(processed.existsByConsumerAndEventId(any(), any())).thenAnswer(i -> ledger.contains(i.<UUID>getArgument(1)));
-        when(processed.save(any())).thenAnswer(i -> { ProcessedDomainEvent row = i.getArgument(0); ledger.add(row.getEventId()); return row; });
+        when(statistics.findByPlayerIdAndGameType(any(), any()))
+                .thenAnswer(i -> Optional.ofNullable(rows.get(i.<GameType>getArgument(1))));
+        when(statistics.save(any())).thenAnswer(i -> {
+            PlayerGameStatistics row = i.getArgument(0);
+            rows.put(row.getGameType(), row);
+            return row;
+        });
+        when(processed.existsByConsumerAndEventId(any(), any()))
+                .thenAnswer(i -> ledger.contains(i.<UUID>getArgument(1)));
+        when(processed.save(any())).thenAnswer(i -> {
+            ProcessedDomainEvent row = i.getArgument(0);
+            ledger.add(row.getEventId());
+            return row;
+        });
     }
 
     private DispatchedDomainEvent solved(UUID outboxId, int score) throws Exception {
-        return new DispatchedDomainEvent(outboxId, EventTypes.ROUND_SOLVED, json.writeValueAsString(new RoundSolvedEvent(UUID.randomUUID(), session.getId(), UUID.randomUUID(), playerId, score, NOW)));
+        return new DispatchedDomainEvent(outboxId, EventTypes.ROUND_SOLVED,
+                json.writeValueAsString(new RoundSolvedEvent(UUID.randomUUID(), session.getId(),
+                        UUID.randomUUID(), playerId, score, NOW)));
     }
 
     private DispatchedDomainEvent failed(UUID outboxId) throws Exception {
-        return new DispatchedDomainEvent(outboxId, EventTypes.ROUND_FAILED, json.writeValueAsString(new RoundFailedEvent(UUID.randomUUID(), session.getId(), UUID.randomUUID(), playerId, NOW)));
+        return new DispatchedDomainEvent(outboxId, EventTypes.ROUND_FAILED, json.writeValueAsString(
+                new RoundFailedEvent(UUID.randomUUID(), session.getId(), UUID.randomUUID(), playerId, NOW)));
     }
 
-    @Test void solvedEventCountsAWinAndItsScore() throws Exception {
+    @Test
+    void solvedEventCountsAWinAndItsScore() throws Exception {
         projector.on(solved(UUID.randomUUID(), 260));
         var row = rows.get(GameType.WORD_SCRAMBLE);
-        assertEquals(1, row.getGamesPlayed()); assertEquals(1, row.getGamesWon()); assertEquals(0, row.getGamesLost()); assertEquals(260, row.getTotalScore()); assertEquals(260, row.getBestScore());
+        assertEquals(1, row.getGamesPlayed());
+        assertEquals(1, row.getGamesWon());
+        assertEquals(0, row.getGamesLost());
+        assertEquals(260, row.getTotalScore());
+        assertEquals(260, row.getBestScore());
     }
 
-    @Test void redeliveringTheSameEventIsANoOp() throws Exception {
+    @Test
+    void redeliveringTheSameEventIsANoOp() throws Exception {
         UUID outboxId = UUID.randomUUID();
         var delivery = solved(outboxId, 260);
-        projector.on(delivery); projector.on(delivery); projector.on(delivery);
+        projector.on(delivery);
+        projector.on(delivery);
+        projector.on(delivery);
 
         var row = rows.get(GameType.WORD_SCRAMBLE);
-        assertEquals(1, row.getGamesPlayed()); assertEquals(260, row.getTotalScore());
+        assertEquals(1, row.getGamesPlayed());
+        assertEquals(260, row.getTotalScore());
         verify(processed, org.mockito.Mockito.times(1)).save(any(ProcessedDomainEvent.class));
     }
 
-    @Test void distinctEventsAccumulateAndBestScoreIsTheMaximum() throws Exception {
-        projector.on(solved(UUID.randomUUID(), 300)); projector.on(solved(UUID.randomUUID(), 180)); projector.on(failed(UUID.randomUUID()));
+    @Test
+    void distinctEventsAccumulateAndBestScoreIsTheMaximum() throws Exception {
+        projector.on(solved(UUID.randomUUID(), 300));
+        projector.on(solved(UUID.randomUUID(), 180));
+        projector.on(failed(UUID.randomUUID()));
         var row = rows.get(GameType.WORD_SCRAMBLE);
-        assertEquals(3, row.getGamesPlayed()); assertEquals(2, row.getGamesWon()); assertEquals(1, row.getGamesLost()); assertEquals(480, row.getTotalScore()); assertEquals(300, row.getBestScore());
+        assertEquals(3, row.getGamesPlayed());
+        assertEquals(2, row.getGamesWon());
+        assertEquals(1, row.getGamesLost());
+        assertEquals(480, row.getTotalScore());
+        assertEquals(300, row.getBestScore());
     }
 
-    @Test void unrelatedEventTypesAreIgnoredWithoutTouchingTheLedger() {
+    @Test
+    void unrelatedEventTypesAreIgnoredWithoutTouchingTheLedger() {
         projector.on(new DispatchedDomainEvent(UUID.randomUUID(), EventTypes.ROUND_EXPIRED, "{}"));
-        projector.on(new DispatchedDomainEvent(UUID.randomUUID(), EventTypes.WORD_SCRAMBLE_ANSWER_SUBMITTED, "{}"));
-        verify(processed, never()).save(any()); verify(statistics, never()).save(any());
+        projector.on(new DispatchedDomainEvent(UUID.randomUUID(), EventTypes.WORD_SCRAMBLE_ANSWER_SUBMITTED,
+                "{}"));
+        verify(processed, never()).save(any());
+        verify(statistics, never()).save(any());
     }
 
-    @Test void malformedPayloadFailsSoTheOutboxRetriesInsteadOfSilentlyDroppingTheEvent() {
-        assertThrows(IllegalStateException.class, () -> projector.on(new DispatchedDomainEvent(UUID.randomUUID(), EventTypes.ROUND_SOLVED, "not json")));
+    @Test
+    void malformedPayloadFailsSoTheOutboxRetriesInsteadOfSilentlyDroppingTheEvent() {
+        assertThrows(IllegalStateException.class, () -> projector
+                .on(new DispatchedDomainEvent(UUID.randomUUID(), EventTypes.ROUND_SOLVED, "not json")));
         verify(processed, never()).save(any());
     }
 }

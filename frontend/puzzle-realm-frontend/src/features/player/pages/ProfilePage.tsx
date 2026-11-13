@@ -21,7 +21,11 @@ export function ProfilePage() {
   const stats = [
     { icon: Layers, label: 'Games Played', value: results?.gamesPlayed ?? null },
     { icon: Trophy, label: 'Games Won', value: results?.gamesWon ?? null, highlighted: true },
-    { icon: Target, label: 'Win Rate', value: results?.winRate === undefined ? null : `${Math.round(results.winRate)}%` },
+    {
+      icon: Target,
+      label: 'Win Rate',
+      value: results?.winRate === undefined ? null : `${Math.round(results.winRate)}%`,
+    },
     { icon: Star, label: 'Best Score', value: results?.bestScore ?? null },
     { icon: Award, label: 'Total Score', value: results?.totalScore ?? null },
   ]
@@ -39,10 +43,17 @@ export function ProfilePage() {
       ) : profile.isError ? (
         <ErrorMessage message="Your profile could not be loaded. Please refresh the page." />
       ) : (
-        <div className="glass h-80 animate-pulse rounded-3xl" role="status" aria-label="Loading profile" />
+        <div
+          className="glass h-80 animate-pulse rounded-3xl"
+          role="status"
+          aria-label="Loading profile"
+        />
       )}
 
-      <section aria-label="Your statistics" className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
+      <section
+        aria-label="Your statistics"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5"
+      >
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} loading={statistics.isLoading} />
         ))}
@@ -56,7 +67,9 @@ export function ProfilePage() {
       <AchievementShowcase />
 
       <section aria-labelledby="account-heading" className="glass rounded-3xl p-6 sm:p-7">
-        <h2 id="account-heading" className="font-display text-xl font-bold text-white">Account</h2>
+        <h2 id="account-heading" className="font-display text-xl font-bold text-white">
+          Account
+        </h2>
         <dl className="mt-4 divide-y divide-white/10 text-sm">
           {details.map(({ label, value }) => (
             <div key={label} className="flex justify-between gap-4 py-3">
@@ -65,7 +78,9 @@ export function ProfilePage() {
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-xs text-slate-500">Your email and username are private to your account and are never shown on leaderboards.</p>
+        <p className="mt-3 text-xs text-slate-500">
+          Your email and username are private to your account and are never shown on leaderboards.
+        </p>
       </section>
     </Container>
   )

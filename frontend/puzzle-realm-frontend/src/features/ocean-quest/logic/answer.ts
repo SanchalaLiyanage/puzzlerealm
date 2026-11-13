@@ -2,7 +2,8 @@
 export function parseFishCount(raw: string): { value: number | null; message: string | null } {
   const text = raw.trim()
   if (text === '') return { value: null, message: 'Enter how many fish you counted.' }
-  if (!/^\d{1,3}$/.test(text)) return { value: null, message: 'Use a whole number between 0 and 999.' }
+  if (!/^\d{1,3}$/.test(text))
+    return { value: null, message: 'Use a whole number between 0 and 999.' }
   return { value: Number(text), message: null }
 }
 

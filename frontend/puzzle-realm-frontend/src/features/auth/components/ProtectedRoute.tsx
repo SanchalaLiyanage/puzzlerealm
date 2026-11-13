@@ -18,13 +18,18 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
 
   if (isPending) {
     return (
-      <div className="grid min-h-screen place-items-center bg-realm-950" role="status" aria-label="Checking your session">
+      <div
+        className="grid min-h-screen place-items-center bg-realm-950"
+        role="status"
+        aria-label="Checking your session"
+      >
         <LoadingSpinner />
       </div>
     )
   }
 
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (!user)
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" replace />
 
   return <Outlet />

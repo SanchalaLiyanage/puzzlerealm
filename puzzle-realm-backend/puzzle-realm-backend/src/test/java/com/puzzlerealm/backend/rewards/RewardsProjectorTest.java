@@ -46,21 +46,33 @@ class RewardsProjectorTest {
     private final RewardLedgerRepository ledger = mock(RewardLedgerRepository.class);
     private final GameSessionRepository sessions = mock(GameSessionRepository.class);
     private final RewardAchievementService achievements = mock(RewardAchievementService.class);
-    private final RewardsProjector projector = new RewardsProjector(processed, ledger, sessions, achievements, json, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final RewardsProjector projector = new RewardsProjector(processed, ledger, sessions, achievements,
+            json, Clock.fixed(NOW, ZoneOffset.UTC));
     private final UUID playerId = UUID.randomUUID();
     private final List<RewardLedgerEntry> saved = new ArrayList<>();
     private final Set<UUID> seen = new HashSet<>();
 
     RewardsProjectorTest() {
-        when(processed.existsByConsumerAndEventId(any(), any())).thenAnswer(i -> seen.contains(i.<UUID>getArgument(1)));
-        when(processed.save(any())).thenAnswer(i -> { ProcessedDomainEvent row = i.getArgument(0); seen.add(row.getEventId()); return row; });
-        when(ledger.existsByEventId(any())).thenAnswer(i -> saved.stream().anyMatch(e -> i.getArgument(0).equals(e.getEventId())));
-        when(ledger.save(any())).thenAnswer(i -> { RewardLedgerEntry e = i.getArgument(0); saved.add(e); return e; });
+        when(processed.existsByConsumerAndEventId(any(), any()))
+                .thenAnswer(i -> seen.contains(i.<UUID>getArgument(1)));
+        when(processed.save(any())).thenAnswer(i -> {
+            ProcessedDomainEvent row = i.getArgument(0);
+            seen.add(row.getEventId());
+            return row;
+        });
+        when(ledger.existsByEventId(any()))
+                .thenAnswer(i -> saved.stream().anyMatch(e -> i.getArgument(0).equals(e.getEventId())));
+        when(ledger.save(any())).thenAnswer(i -> {
+            RewardLedgerEntry e = i.getArgument(0);
+            saved.add(e);
+            return e;
+        });
     }
 
     private DispatchedDomainEvent solved(UUID outboxId, GameSession session, int score) throws Exception {
         return new DispatchedDomainEvent(outboxId, EventTypes.ROUND_SOLVED,
-                json.writeValueAsString(new RoundSolvedEvent(UUID.randomUUID(), session.getId(), UUID.randomUUID(), playerId, score, EARNED)));
+                json.writeValueAsString(new RoundSolvedEvent(UUID.randomUUID(), session.getId(),
+                        UUID.randomUUID(), playerId, score, EARNED)));
     }
 
     private GameSession session(GameType type) {
@@ -84,8 +96,10 @@ class RewardsProjectorTest {
 
     @Test
     void creditsOceanQuestPoints() throws Exception {
-        ChallengeClosed closed = new ChallengeClosed(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), playerId, "CORAL_FRONTIER", "SOLVED", 75, 2, 0.5, EARNED);
-        projector.on(new DispatchedDomainEvent(UUID.randomUUID(), EventTypes.OCEAN_QUEST_CHALLENGE_SOLVED, json.writeValueAsString(closed)));
+        ChallengeClosed closed = new ChallengeClosed(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                playerId, "CORAL_FRONTIER", "SOLVED", 75, 2, 0.5, EARNED);
+        projector.on(new DispatchedDomainEvent(UUID.randomUUID(), EventTypes.OCEAN_QUEST_CHALLENGE_SOLVED,
+                json.writeValueAsString(closed)));
 
         assertEquals(75, saved.get(0).getPoints());
         assertEquals("OCEAN_QUEST", saved.get(0).getSource());

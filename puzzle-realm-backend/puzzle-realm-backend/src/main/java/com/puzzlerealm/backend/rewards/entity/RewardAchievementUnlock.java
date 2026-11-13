@@ -13,18 +13,35 @@ import java.util.UUID;
 @Entity
 @Table(name = "reward_achievement_unlocks")
 public class RewardAchievementUnlock {
-    @Id private UUID id;
-    @Column(name = "player_id", nullable = false) private UUID playerId;
-    @Enumerated(EnumType.STRING) @Column(nullable = false) private RewardAchievement code;
-    @Column(name = "unlocked_at", nullable = false) private Instant unlockedAt;
+    @Id
+    private UUID id;
+    @Column(name = "player_id", nullable = false)
+    private UUID playerId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RewardAchievement code;
+    @Column(name = "unlocked_at", nullable = false)
+    private Instant unlockedAt;
 
-    protected RewardAchievementUnlock() { }
-
-    public RewardAchievementUnlock(UUID playerId, RewardAchievement code, Instant unlockedAt) {
-        this.id = UUID.randomUUID(); this.playerId = playerId; this.code = code; this.unlockedAt = unlockedAt;
+    protected RewardAchievementUnlock() {
     }
 
-    public UUID getPlayerId() { return playerId; }
-    public RewardAchievement getCode() { return code; }
-    public Instant getUnlockedAt() { return unlockedAt; }
+    public RewardAchievementUnlock(UUID playerId, RewardAchievement code, Instant unlockedAt) {
+        this.id = UUID.randomUUID();
+        this.playerId = playerId;
+        this.code = code;
+        this.unlockedAt = unlockedAt;
+    }
+
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
+    public RewardAchievement getCode() {
+        return code;
+    }
+
+    public Instant getUnlockedAt() {
+        return unlockedAt;
+    }
 }

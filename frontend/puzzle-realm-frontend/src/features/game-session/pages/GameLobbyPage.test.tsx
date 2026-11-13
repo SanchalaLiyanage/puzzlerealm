@@ -11,25 +11,44 @@ vi.mock('../../settings/api/settingsApi')
 vi.mock('../../auth/hooks/useAuth', () => ({ useAuth: () => ({ data: { displayName: 'Sam' } }) }))
 
 const started = {
-  id: 'new-session', gameType: 'CODEBREAK', difficulty: 'HARD', status: 'ACTIVE', remainingLives: 3, score: 0,
+  id: 'new-session',
+  gameType: 'CODEBREAK',
+  difficulty: 'HARD',
+  status: 'ACTIVE',
+  remainingLives: 3,
+  score: 0,
   deadline: new Date().toISOString(),
-  recovery: { available: false, sourceRoundId: null, recoveriesUsed: 0, recoveriesRemaining: 1, challengeId: null, challengeStatus: null, reservationInProgress: false },
+  recovery: {
+    available: false,
+    sourceRoundId: null,
+    recoveriesUsed: 0,
+    recoveriesRemaining: 1,
+    challengeId: null,
+    challengeStatus: null,
+    reservationInProgress: false,
+  },
 } as const
 
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(gameSessionApi.active).mockResolvedValue(null)
   vi.mocked(settingsApi.get).mockResolvedValue({
-    appearance: { textSize: 'MEDIUM', reducedMotion: false }, gameplay: { preferredDifficulty: 'EASY' },
-    notifications: { rewardAlerts: true, leaderboardAlerts: true, weeklyDigest: false }, privacy: { showOnLeaderboard: true }, updatedAt: null,
+    appearance: { textSize: 'MEDIUM', reducedMotion: false },
+    gameplay: { preferredDifficulty: 'EASY' },
+    notifications: { rewardAlerts: true, leaderboardAlerts: true, weeklyDigest: false },
+    privacy: { showOnLeaderboard: true },
+    updatedAt: null,
   })
 })
 
 describe('Game lobby', () => {
   it('starts on the difficulty saved in settings until the player picks another', async () => {
     vi.mocked(settingsApi.get).mockResolvedValue({
-      appearance: { textSize: 'MEDIUM', reducedMotion: false }, gameplay: { preferredDifficulty: 'HARD' },
-      notifications: { rewardAlerts: true, leaderboardAlerts: true, weeklyDigest: false }, privacy: { showOnLeaderboard: true }, updatedAt: null,
+      appearance: { textSize: 'MEDIUM', reducedMotion: false },
+      gameplay: { preferredDifficulty: 'HARD' },
+      notifications: { rewardAlerts: true, leaderboardAlerts: true, weeklyDigest: false },
+      privacy: { showOnLeaderboard: true },
+      updatedAt: null,
     })
     renderRoute(<GameLobbyPage />)
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Hard' })).toBeChecked())
@@ -54,18 +73,31 @@ describe('Game lobby', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('radio', { name: 'Hard' }))
     await user.click(screen.getByRole('button', { name: /start codebreak/i }))
-    await waitFor(() => expect(gameSessionApi.start).toHaveBeenCalledWith({ gameType: 'CODEBREAK', difficulty: 'HARD' }))
+    await waitFor(() =>
+      expect(gameSessionApi.start).toHaveBeenCalledWith({
+        gameType: 'CODEBREAK',
+        difficulty: 'HARD',
+      }),
+    )
     expect(await screen.findByText('elsewhere')).toBeInTheDocument() // navigated to /play/codebreak/new-session
   })
 
   it('offers to resume an unfinished game', async () => {
     vi.mocked(gameSessionApi.active).mockResolvedValue({ ...started, id: 'old-session' })
     renderRoute(<GameLobbyPage />)
-    expect(await screen.findByRole('link', { name: /resume/i })).toHaveAttribute('href', '/play/codebreak/old-session')
+    expect(await screen.findByRole('link', { name: /resume/i })).toHaveAttribute(
+      'href',
+      '/play/codebreak/old-session',
+    )
   })
 
   it('shows Word Scramble rules and starts a WORD_SCRAMBLE session that opens its own screen', async () => {
-    vi.mocked(gameSessionApi.start).mockResolvedValue({ ...started, gameType: 'WORD_SCRAMBLE', id: 'ws-1', difficulty: 'MEDIUM' })
+    vi.mocked(gameSessionApi.start).mockResolvedValue({
+      ...started,
+      gameType: 'WORD_SCRAMBLE',
+      id: 'ws-1',
+      difficulty: 'MEDIUM',
+    })
     renderRoute(<GameLobbyPage />, { path: '/', url: '/' })
     const user = userEvent.setup()
     await user.click(screen.getByRole('radio', { name: /word scramble/i }))
@@ -74,14 +106,26 @@ describe('Game lobby', () => {
     expect(screen.getByText(/5–6 letters · 4 attempts · 1:30/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /start word scramble/i })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: /start word scramble/i }))
-    await waitFor(() => expect(gameSessionApi.start).toHaveBeenCalledWith({ gameType: 'WORD_SCRAMBLE', difficulty: 'MEDIUM' }))
+    await waitFor(() =>
+      expect(gameSessionApi.start).toHaveBeenCalledWith({
+        gameType: 'WORD_SCRAMBLE',
+        difficulty: 'MEDIUM',
+      }),
+    )
     expect(await screen.findByText('elsewhere')).toBeInTheDocument() // navigated to /play/word-scramble/ws-1
   })
 
   it('offers to resume an unfinished Word Scramble game at its own route', async () => {
-    vi.mocked(gameSessionApi.active).mockResolvedValue({ ...started, gameType: 'WORD_SCRAMBLE', id: 'ws-old' })
+    vi.mocked(gameSessionApi.active).mockResolvedValue({
+      ...started,
+      gameType: 'WORD_SCRAMBLE',
+      id: 'ws-old',
+    })
     renderRoute(<GameLobbyPage />)
-    expect(await screen.findByRole('link', { name: /resume/i })).toHaveAttribute('href', '/play/word-scramble/ws-old')
+    expect(await screen.findByRole('link', { name: /resume/i })).toHaveAttribute(
+      'href',
+      '/play/word-scramble/ws-old',
+    )
     expect(screen.getByText(/unfinished/i)).toHaveTextContent(/Word Scramble/)
   })
 })

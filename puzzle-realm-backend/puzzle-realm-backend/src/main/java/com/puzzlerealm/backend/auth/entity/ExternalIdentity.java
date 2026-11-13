@@ -11,13 +11,19 @@ import java.util.UUID;
 @Entity
 @Table(name = "external_identities")
 public class ExternalIdentity {
-    @Id private UUID id;
-    @Column(name = "user_id", nullable = false) private UUID userId;
-    @Column(nullable = false, length = 20) private String provider;
-    @Column(nullable = false, length = 255) private String subject;
-    @Column(nullable = false) private Instant createdAt;
+    @Id
+    private UUID id;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+    @Column(nullable = false, length = 20)
+    private String provider;
+    @Column(nullable = false, length = 255)
+    private String subject;
+    @Column(nullable = false)
+    private Instant createdAt;
 
-    protected ExternalIdentity() { }
+    protected ExternalIdentity() {
+    }
 
     public ExternalIdentity(UUID userId, String provider, String subject, Instant now) {
         this.id = UUID.randomUUID();
@@ -27,7 +33,15 @@ public class ExternalIdentity {
         this.createdAt = now;
     }
 
-    public UUID getUserId() { return userId; }
-    public String getProvider() { return provider; }
-    public String getSubject() { return subject; }
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public String getProvider() {
+        return provider;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
 }

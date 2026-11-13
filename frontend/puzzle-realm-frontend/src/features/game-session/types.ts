@@ -3,7 +3,13 @@
 export type ApiDifficulty = 'EASY' | 'MEDIUM' | 'HARD'
 export type GameType = 'CODEBREAK' | 'WORD_SCRAMBLE' | 'FISH_RESCUE'
 export type RoundStatus = 'PREPARING' | 'ACTIVE' | 'SOLVED' | 'EXPIRED' | 'FAILED'
-export type SessionStatus = 'PREPARING' | 'ACTIVE' | 'RECOVERY_PENDING' | 'COMPLETED' | 'FAILED' | 'ABANDONED'
+export type SessionStatus =
+  | 'PREPARING'
+  | 'ACTIVE'
+  | 'RECOVERY_PENDING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'ABANDONED'
 export type ChallengeStatus = 'ACTIVE' | 'COMPLETED' | 'FAILED' | 'EXPIRED' | (string & {})
 
 export interface RecoveryStatus {

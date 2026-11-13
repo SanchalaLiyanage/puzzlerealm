@@ -26,9 +26,18 @@ interface BrandLogoProps {
 
 export function BrandLogo({ onClick, to = '/', compact = false }: BrandLogoProps) {
   return (
-    <Link to={to} onClick={onClick} aria-label="Puzzle Realm home" className="flex items-center gap-3">
-      <CrownIcon className={`drop-shadow-[0_2px_8px_rgba(245,185,66,0.45)] ${compact ? 'h-7 w-8' : 'h-9 w-10'}`} />
-      <span className={`whitespace-nowrap font-display font-bold tracking-tight text-white ${compact ? 'text-xl' : 'text-[1.65rem]'}`}>
+    <Link
+      to={to}
+      onClick={onClick}
+      aria-label="Puzzle Realm home"
+      className="flex items-center gap-3"
+    >
+      <CrownIcon
+        className={`drop-shadow-[0_2px_8px_rgba(245,185,66,0.45)] ${compact ? 'h-7 w-8' : 'h-9 w-10'}`}
+      />
+      <span
+        className={`whitespace-nowrap font-display font-bold tracking-tight text-white ${compact ? 'text-xl' : 'text-[1.65rem]'}`}
+      >
         Puzzle <span className="text-gold-400">Realm</span>
       </span>
     </Link>

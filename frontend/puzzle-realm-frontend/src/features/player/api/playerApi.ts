@@ -14,14 +14,16 @@ export interface PlayerIdentity {
 export const playerApi = {
   me: async () => (await httpClient.get<PlayerIdentity>('/api/v1/players/me')).data,
   /** Updates only the signed-in player's own identity; the server ignores any other target. */
-  updateProfile: async (request: { displayName: string; avatarKey: string }) => (await httpClient.patch<PlayerIdentity>('/api/v1/players/me', request)).data,
+  updateProfile: async (request: { displayName: string; avatarKey: string }) =>
+    (await httpClient.patch<PlayerIdentity>('/api/v1/players/me', request)).data,
   /** Stores the picture in the database. Always the signed-in player's own; the server re-validates type, size and dimensions. */
   uploadAvatar: async (file: Blob) => {
     const body = new FormData()
     body.append('file', file, 'avatar')
     return (await httpClient.put<PlayerIdentity>('/api/v1/players/me/avatar', body)).data
   },
-  removeAvatar: async () => (await httpClient.delete<PlayerIdentity>('/api/v1/players/me/avatar')).data,
+  removeAvatar: async () =>
+    (await httpClient.delete<PlayerIdentity>('/api/v1/players/me/avatar')).data,
 }
 
 export interface GameStatistics {

@@ -53,11 +53,19 @@ public class RewardsService {
     private final DomainEventOutboxService outbox;
     private final Clock clock;
 
-    public RewardsService(CurrentUserProvider current, PlayerProfileRepository profiles, RewardLedgerRepository ledger,
-            RewardRedemptionRepository redemptions, RewardAchievementUnlockRepository unlocks, RewardAchievementService achievements,
+    public RewardsService(CurrentUserProvider current, PlayerProfileRepository profiles,
+            RewardLedgerRepository ledger,
+            RewardRedemptionRepository redemptions, RewardAchievementUnlockRepository unlocks,
+            RewardAchievementService achievements,
             DomainEventOutboxService outbox, Clock clock) {
-        this.current = current; this.profiles = profiles; this.ledger = ledger; this.redemptions = redemptions;
-        this.unlocks = unlocks; this.achievements = achievements; this.outbox = outbox; this.clock = clock;
+        this.current = current;
+        this.profiles = profiles;
+        this.ledger = ledger;
+        this.redemptions = redemptions;
+        this.unlocks = unlocks;
+        this.achievements = achievements;
+        this.outbox = outbox;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +81,8 @@ public class RewardsService {
     public RewardsOverview redeem(String rewardCode) {
         RewardItem item = RewardItem.fromCode(rewardCode);
         UUID playerId = profile().getId();
-        profiles.findByIdForUpdate(playerId).orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
+        profiles.findByIdForUpdate(playerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
 
         int owned = (int) redemptions.countByPlayerIdAndItem(playerId, item);
         if (item.limitPerPlayer() > 0 && owned >= item.limitPerPlayer()) {
@@ -81,23 +90,27 @@ public class RewardsService {
         }
         long available = availablePoints(playerId);
         if (available < item.cost()) {
-            throw new InvalidGameStateException("You need " + (item.cost() - available) + " more points to redeem " + item.title());
+            throw new InvalidGameStateException(
+                    "You need " + (item.cost() - available) + " more points to redeem " + item.title());
         }
 
         Instant now = clock.instant();
         RewardRedemption redemption = redemptions.save(new RewardRedemption(playerId, item, now));
         ledger.save(RewardLedgerEntry.spent(playerId, REDEMPTION_SOURCE, item.cost(), now));
-        outbox.record(EventTypes.REWARD_REDEEMED, "Player", playerId, new Redeemed(redemption.getId(), playerId, item.name(), item.cost(), now));
+        outbox.record(EventTypes.REWARD_REDEEMED, "Player", playerId,
+                new Redeemed(redemption.getId(), playerId, item.name(), item.cost(), now));
         achievements.evaluate(playerId);
         return buildOverview(playerId);
     }
 
     private PlayerProfile profile() {
-        return profiles.findByUserId(current.userId()).orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
+        return profiles.findByUserId(current.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
     }
 
     private long availablePoints(UUID playerId) {
-        return ledger.totalPoints(playerId, LedgerEntryType.EARN) - ledger.totalPoints(playerId, LedgerEntryType.SPEND);
+        return ledger.totalPoints(playerId, LedgerEntryType.EARN)
+                - ledger.totalPoints(playerId, LedgerEntryType.SPEND);
     }
 
     private RewardsOverview buildOverview(UUID playerId) {
@@ -110,19 +123,24 @@ public class RewardsService {
         List<CatalogItem> catalog = Arrays.stream(RewardItem.values()).map(item -> {
             int owned = ownedByItem.getOrDefault(item, 0);
             boolean limitReached = item.limitPerPlayer() > 0 && owned >= item.limitPerPlayer();
-            return new CatalogItem(item.name(), item.title(), item.description(), item.icon(), item.cost(), !limitReached && available >= item.cost(), limitReached, owned);
+            return new CatalogItem(item.name(), item.title(), item.description(), item.icon(), item.cost(),
+                    !limitReached && available >= item.cost(), limitReached, owned);
         }).toList();
 
         PlayerRewardStats stats = achievements.statsFor(playerId);
         Map<RewardAchievement, Instant> unlockedAt = new EnumMap<>(RewardAchievement.class);
-        for (RewardAchievementUnlock unlock : unlocks.findByPlayerId(playerId)) unlockedAt.put(unlock.getCode(), unlock.getUnlockedAt());
+        for (RewardAchievementUnlock unlock : unlocks.findByPlayerId(playerId))
+            unlockedAt.put(unlock.getCode(), unlock.getUnlockedAt());
         List<Achievement> achievementViews = Arrays.stream(RewardAchievement.values())
-                .map(a -> new Achievement(a.name(), a.title(), a.description(), a.icon(), unlockedAt.containsKey(a), unlockedAt.get(a), a.progress(stats), a.target()))
+                .map(a -> new Achievement(a.name(), a.title(), a.description(), a.icon(),
+                        unlockedAt.containsKey(a), unlockedAt.get(a), a.progress(stats), a.target()))
                 .toList();
 
-        Summary summary = new Summary(available, earned, bought.size(), unlockedAt.size(), RewardAchievement.values().length, nextReward(available, ownedByItem).orElse(null));
+        Summary summary = new Summary(available, earned, bought.size(), unlockedAt.size(),
+                RewardAchievement.values().length, nextReward(available, ownedByItem).orElse(null));
         List<Redemption> history = bought.stream()
-                .map(r -> new Redemption(r.getId(), r.getItem().name(), r.getItem().title(), r.getItem().icon(), r.getCost(), r.getRedeemedAt()))
+                .map(r -> new Redemption(r.getId(), r.getItem().name(), r.getItem().title(),
+                        r.getItem().icon(), r.getCost(), r.getRedeemedAt()))
                 .toList();
         return new RewardsOverview(summary, catalog, history, achievementViews);
     }

@@ -18,20 +18,30 @@ public record WordScrambleProperties(Tier easy, Tier medium, Tier hard) {
                     maxLength == null ? defaultMax : maxLength,
                     maxAttempts == null ? defaultAttempts : maxAttempts,
                     duration == null ? defaultDuration : duration);
-            if (resolved.minLength < 3 || resolved.maxLength < resolved.minLength) throw new IllegalArgumentException("Invalid Word Scramble length range");
-            if (resolved.maxAttempts < 1) throw new IllegalArgumentException("Word Scramble needs at least one attempt");
-            if (resolved.duration.isZero() || resolved.duration.isNegative()) throw new IllegalArgumentException("Word Scramble duration must be positive");
+            if (resolved.minLength < 3 || resolved.maxLength < resolved.minLength)
+                throw new IllegalArgumentException("Invalid Word Scramble length range");
+            if (resolved.maxAttempts < 1)
+                throw new IllegalArgumentException("Word Scramble needs at least one attempt");
+            if (resolved.duration.isZero() || resolved.duration.isNegative())
+                throw new IllegalArgumentException("Word Scramble duration must be positive");
             return resolved;
         }
     }
 
     public WordScrambleProperties {
-        easy = (easy == null ? new Tier(null, null, null, null) : easy).withDefaults(3, 4, 5, Duration.ofSeconds(120));
-        medium = (medium == null ? new Tier(null, null, null, null) : medium).withDefaults(5, 6, 4, Duration.ofSeconds(90));
-        hard = (hard == null ? new Tier(null, null, null, null) : hard).withDefaults(7, 9, 3, Duration.ofSeconds(60));
+        easy = (easy == null ? new Tier(null, null, null, null) : easy).withDefaults(3, 4, 5,
+                Duration.ofSeconds(120));
+        medium = (medium == null ? new Tier(null, null, null, null) : medium).withDefaults(5, 6, 4,
+                Duration.ofSeconds(90));
+        hard = (hard == null ? new Tier(null, null, null, null) : hard).withDefaults(7, 9, 3,
+                Duration.ofSeconds(60));
     }
 
     public Tier forDifficulty(Difficulty difficulty) {
-        return switch (difficulty) { case EASY -> easy; case MEDIUM -> medium; case HARD -> hard; };
+        return switch (difficulty) {
+        case EASY -> easy;
+        case MEDIUM -> medium;
+        case HARD -> hard;
+        };
     }
 }

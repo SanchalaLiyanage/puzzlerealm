@@ -6,4 +6,5 @@ import java.util.UUID;
 
 public record WordScrambleSubmissionResult(
         UUID requestId, String submittedAnswer, boolean correct, int attemptNumber, int attemptsRemaining,
-        GameRoundStatus roundStatus, Instant createdAt, WordScrambleCompletionResponse completion) { }
+        GameRoundStatus roundStatus, Instant createdAt, WordScrambleCompletionResponse completion) {
+}

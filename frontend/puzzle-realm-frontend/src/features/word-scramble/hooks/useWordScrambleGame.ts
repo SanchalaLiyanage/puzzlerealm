@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toApiError } from '../../../api/httpClient'
-import { clockOffsetFrom, sessionKey, useGameSession, useRoundLifecycle } from '../../game-session/hooks/useRoundLifecycle'
+import {
+  clockOffsetFrom,
+  sessionKey,
+  useGameSession,
+  useRoundLifecycle,
+} from '../../game-session/hooks/useRoundLifecycle'
 import { wordScrambleApi } from '../api/wordScrambleApi'
 import type { WordScrambleAnswerRequest } from '../types'
 
@@ -33,7 +38,12 @@ export function useWordScrambleGame(sessionId: string) {
       queryClient.invalidateQueries({ queryKey: attemptsKey(sessionId) }),
     ])
 
-  const { remainingMs, phase, timeout, retryTimeout } = useRoundLifecycle({ sessionId, session: session.data, round: round.data, refresh })
+  const { remainingMs, phase, timeout, retryTimeout } = useRoundLifecycle({
+    sessionId,
+    session: session.data,
+    round: round.data,
+    refresh,
+  })
 
   const submit = useMutation({
     mutationFn: (request: WordScrambleAnswerRequest) => wordScrambleApi.submit(sessionId, request),

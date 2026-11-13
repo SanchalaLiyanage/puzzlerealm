@@ -14,21 +14,46 @@ import java.util.UUID;
 @Entity
 @Table(name = "reward_redemptions")
 public class RewardRedemption {
-    @Id private UUID id;
-    @Column(name = "player_id", nullable = false) private UUID playerId;
-    @Enumerated(EnumType.STRING) @Column(name = "reward_code", nullable = false) private RewardItem item;
-    @Column(nullable = false) private int cost;
-    @Column(name = "redeemed_at", nullable = false) private Instant redeemedAt;
+    @Id
+    private UUID id;
+    @Column(name = "player_id", nullable = false)
+    private UUID playerId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reward_code", nullable = false)
+    private RewardItem item;
+    @Column(nullable = false)
+    private int cost;
+    @Column(name = "redeemed_at", nullable = false)
+    private Instant redeemedAt;
 
-    protected RewardRedemption() { }
-
-    public RewardRedemption(UUID playerId, RewardItem item, Instant redeemedAt) {
-        this.id = UUID.randomUUID(); this.playerId = playerId; this.item = item; this.cost = item.cost(); this.redeemedAt = redeemedAt;
+    protected RewardRedemption() {
     }
 
-    public UUID getId() { return id; }
-    public UUID getPlayerId() { return playerId; }
-    public RewardItem getItem() { return item; }
-    public int getCost() { return cost; }
-    public Instant getRedeemedAt() { return redeemedAt; }
+    public RewardRedemption(UUID playerId, RewardItem item, Instant redeemedAt) {
+        this.id = UUID.randomUUID();
+        this.playerId = playerId;
+        this.item = item;
+        this.cost = item.cost();
+        this.redeemedAt = redeemedAt;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
+    public RewardItem getItem() {
+        return item;
+    }
+
+    public int getCost() {
+        return cost;
+    }
+
+    public Instant getRedeemedAt() {
+        return redeemedAt;
+    }
 }

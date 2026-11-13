@@ -18,7 +18,9 @@ import org.springframework.web.multipart.MultipartFile;
 public class PlayerAvatarController implements PlayerAvatarApi {
     private final PlayerAvatarService service;
 
-    public PlayerAvatarController(PlayerAvatarService service) { this.service = service; }
+    public PlayerAvatarController(PlayerAvatarService service) {
+        this.service = service;
+    }
 
     @Override
     public PlayerIdentityResponse upload(MultipartFile file) {
@@ -30,7 +32,9 @@ public class PlayerAvatarController implements PlayerAvatarApi {
     }
 
     @Override
-    public PlayerIdentityResponse remove() { return service.remove(); }
+    public PlayerIdentityResponse remove() {
+        return service.remove();
+    }
 
     @Override
     public ResponseEntity<byte[]> read(String username, String ifNoneMatch) {
@@ -38,8 +42,11 @@ public class PlayerAvatarController implements PlayerAvatarApi {
         // Private cache: the picture is only served to signed-in players. The client appends ?v=<updatedAt>, so a
         // replaced picture gets a new URL and the long max-age can never serve a stale image.
         CacheControl cache = CacheControl.maxAge(Duration.ofDays(7)).cachePrivate();
-        if (avatar.etag().equals(ifNoneMatch)) return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(avatar.etag()).cacheControl(cache).build();
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType(avatar.contentType())).eTag(avatar.etag()).cacheControl(cache)
+        if (avatar.etag().equals(ifNoneMatch))
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(avatar.etag()).cacheControl(cache)
+                    .build();
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(avatar.contentType()))
+                .eTag(avatar.etag()).cacheControl(cache)
                 .header("Content-Disposition", "inline").body(avatar.data());
     }
 }

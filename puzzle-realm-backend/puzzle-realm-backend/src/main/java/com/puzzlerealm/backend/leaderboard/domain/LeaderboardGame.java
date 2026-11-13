@@ -9,9 +9,9 @@ public enum LeaderboardGame {
     /** Maps a session's game type; Fish Rescue only grants recovery time, so it awards no points and maps to null. */
     public static LeaderboardGame fromGameType(GameType type) {
         return switch (type) {
-            case CODEBREAK -> CODEBREAK;
-            case WORD_SCRAMBLE -> WORD_SCRAMBLE;
-            case FISH_RESCUE -> null;
+        case CODEBREAK -> CODEBREAK;
+        case WORD_SCRAMBLE -> WORD_SCRAMBLE;
+        case FISH_RESCUE -> null;
         };
     }
 }

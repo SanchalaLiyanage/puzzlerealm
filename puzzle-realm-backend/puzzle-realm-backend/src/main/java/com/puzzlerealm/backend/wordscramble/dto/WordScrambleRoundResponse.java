@@ -13,4 +13,5 @@ public record WordScrambleRoundResponse(
         UUID roundId, String scrambledLetters, int wordLength, Difficulty difficulty,
         int maxAttempts, int attemptsUsed, int remainingAttempts,
         Instant deadlineAt, Instant serverTime, GameRoundStatus status,
-        String revealedAnswer, WordScrambleCompletionResponse completion) { }
+        String revealedAnswer, WordScrambleCompletionResponse completion) {
+}

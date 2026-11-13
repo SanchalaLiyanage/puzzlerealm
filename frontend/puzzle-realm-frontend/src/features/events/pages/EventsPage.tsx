@@ -18,7 +18,11 @@ export function EventsPage() {
           icon={CalendarDays}
           title="No events scheduled yet"
           description="Check back soon. In the meantime, sharpen your skills in the Game Hub."
-          action={<Link to="/games" className={buttonStyles('outline')}>Browse games</Link>}
+          action={
+            <Link to="/games" className={buttonStyles('outline')}>
+              Browse games
+            </Link>
+          }
         />
       </div>
     </Container>

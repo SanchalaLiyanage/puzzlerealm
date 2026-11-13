@@ -14,9 +14,16 @@ interface RewardCardProps {
 export function RewardCard({ item, pointsNeeded, onRedeem }: RewardCardProps) {
   const accent = ACCENTS[item.code] ?? DEFAULT_ACCENT
   return (
-    <li className={`glass flex flex-col items-center rounded-2xl bg-linear-to-b to-realm-900/60 p-5 text-center ${accent.card}`}>
+    <li
+      className={`glass flex flex-col items-center rounded-2xl bg-linear-to-b to-realm-900/60 p-5 text-center ${accent.card}`}
+    >
       <div className="grid size-20 place-items-center rounded-full bg-black/25">
-        <RewardIcon name={item.icon} className={`size-11 drop-shadow-[0_0_14px_currentColor] ${accent.icon}`} strokeWidth={1.5} aria-hidden="true" />
+        <RewardIcon
+          name={item.icon}
+          className={`size-11 drop-shadow-[0_0_14px_currentColor] ${accent.icon}`}
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
       </div>
       <h3 className="mt-4 font-display text-xl font-extrabold text-white">{item.name}</h3>
       <p className="mt-2 min-h-10 text-sm leading-snug text-slate-300">{item.description}</p>

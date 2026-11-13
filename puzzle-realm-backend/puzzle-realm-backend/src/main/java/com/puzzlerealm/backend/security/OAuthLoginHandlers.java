@@ -67,16 +67,19 @@ public class OAuthLoginHandlers {
         return (request, response, exception) -> redirectToLogin(response, errorCode(exception));
     }
 
-    private void complete(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
+    private void complete(HttpServletRequest request, HttpServletResponse response,
+            Authentication authentication)
             throws IOException {
-        if (!(authentication instanceof OAuth2AuthenticationToken token) || !(token.getPrincipal() instanceof OidcUser oidc)) {
+        if (!(authentication instanceof OAuth2AuthenticationToken token)
+                || !(token.getPrincipal() instanceof OidcUser oidc)) {
             log.warn("Social sign-in finished without an OIDC principal");
             redirectToLogin(response, "failed");
             return;
         }
         AuthenticatedUser principal = social.signIn(profile(token.getAuthorizedClientRegistrationId(), oidc));
 
-        Authentication session = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
+        Authentication session = UsernamePasswordAuthenticationToken.authenticated(principal, null,
+                principal.getAuthorities());
         sessions.onAuthentication(session, request, response);
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(session);
@@ -89,7 +92,8 @@ public class OAuthLoginHandlers {
         OidcUserInfo info = oidc.getUserInfo();
         String email = firstNonNull(oidc.getEmail(), info == null ? null : info.getEmail());
         String name = firstNonNull(oidc.getFullName(), info == null ? null : info.getFullName());
-        if (name == null) name = oidc.getPreferredUsername();
+        if (name == null)
+            name = oidc.getPreferredUsername();
         // Google states verification explicitly; unverified e-mail addresses cannot create or access accounts.
         boolean verified = Boolean.TRUE.equals(oidc.getEmailVerified())
                 || (info != null && Boolean.TRUE.equals(info.getEmailVerified()));
@@ -102,7 +106,8 @@ public class OAuthLoginHandlers {
 
     private static String errorCode(AuthenticationException exception) {
         // The user pressing "Cancel" at the provider is normal, anything else is a failed or tampered flow.
-        if (exception instanceof OAuth2AuthenticationException oauth && "access_denied".equals(oauth.getError().getErrorCode())) {
+        if (exception instanceof OAuth2AuthenticationException oauth
+                && "access_denied".equals(oauth.getError().getErrorCode())) {
             return "cancelled";
         }
         log.warn("Social sign-in rejected: {}", exception.getClass().getSimpleName());

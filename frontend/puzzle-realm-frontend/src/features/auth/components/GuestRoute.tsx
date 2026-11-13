@@ -10,7 +10,11 @@ export function GuestRoute() {
 
   if (isPending) {
     return (
-      <div className="grid min-h-screen place-items-center bg-realm-950" role="status" aria-label="Checking your session">
+      <div
+        className="grid min-h-screen place-items-center bg-realm-950"
+        role="status"
+        aria-label="Checking your session"
+      >
         <LoadingSpinner />
       </div>
     )

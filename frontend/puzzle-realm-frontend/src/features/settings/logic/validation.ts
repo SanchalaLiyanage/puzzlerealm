@@ -1,4 +1,10 @@
-import { DISPLAY_NAME_MAX, DISPLAY_NAME_MIN, PASSWORD_MAX, PASSWORD_MIN, type Preferences } from '../types'
+import {
+  DISPLAY_NAME_MAX,
+  DISPLAY_NAME_MIN,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  type Preferences,
+} from '../types'
 
 /** Returns the reason a display name is unacceptable, or null. Mirrors the server rule (trimmed, 3-32 characters). */
 export function validateDisplayName(value: string): string | null {
@@ -22,7 +28,8 @@ export function validatePasswordForm({ current, next, confirm }: PasswordForm): 
   if (!current) errors.current = 'Enter your current password.'
   if (next.length < PASSWORD_MIN) errors.next = `Use at least ${PASSWORD_MIN} characters.`
   else if (next.length > PASSWORD_MAX) errors.next = `Use at most ${PASSWORD_MAX} characters.`
-  else if (current && next === current) errors.next = 'Choose a password different from your current one.'
+  else if (current && next === current)
+    errors.next = 'Choose a password different from your current one.'
   if (confirm !== next) errors.confirm = 'The passwords do not match.'
   return errors
 }
@@ -42,11 +49,13 @@ const LABELS = ['Too short', 'Weak', 'Fair', 'Good', 'Strong'] as const
  */
 export function passwordStrength(password: string): PasswordStrength {
   if (password.length < PASSWORD_MIN) return { level: 0, label: LABELS[0] }
-  const variety = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((rule) => rule.test(password)).length
+  const variety = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((rule) =>
+    rule.test(password),
+  ).length
   let score = variety >= 3 ? 2 : variety === 2 ? 1 : 0
   if (password.length >= 16) score += 1
   if (password.length >= 20 && variety >= 2) score += 1
-  const level = (Math.min(4, Math.max(1, score + 1))) as StrengthLevel
+  const level = Math.min(4, Math.max(1, score + 1)) as StrengthLevel
   return { level, label: LABELS[level] }
 }
 

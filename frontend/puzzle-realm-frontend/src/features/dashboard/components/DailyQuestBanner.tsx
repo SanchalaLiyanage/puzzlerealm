@@ -19,8 +19,15 @@ export function DailyQuestBanner() {
         <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.28em] text-slate-200">
           <CalendarCheck className="size-5 text-gold-400" aria-hidden="true" /> Today’s Challenge
         </p>
-        <h2 id="quest-heading" className="mt-3 font-display text-3xl font-bold tracking-tight text-white">Daily Puzzle Quest</h2>
-        <p className="mt-3 text-slate-200">Complete today’s challenge, earn bonus points and climb higher on the leaderboard.</p>
+        <h2
+          id="quest-heading"
+          className="mt-3 font-display text-3xl font-bold tracking-tight text-white"
+        >
+          Daily Puzzle Quest
+        </h2>
+        <p className="mt-3 text-slate-200">
+          Complete today’s challenge, earn bonus points and climb higher on the leaderboard.
+        </p>
         <Link to="/play" className={buttonStyles('primary', 'lg', 'mt-6 rounded-full')}>
           Play Now <ArrowRight className="size-5" aria-hidden="true" />
         </Link>

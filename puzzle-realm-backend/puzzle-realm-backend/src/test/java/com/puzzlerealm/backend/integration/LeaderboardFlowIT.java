@@ -61,7 +61,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * Flyway schema on PostgreSQL. The clock is fixed in 2030 so the DAILY/WEEKLY/MONTHLY windows contain only this test's
  * awards, which keeps assertions exact even on a database that already holds other players.
  */
-@SpringBootTest(properties = {"app.outbox.fixed-delay=PT1H", "app.ocean-quest.sweep-delay=PT1H", "app.security.rate-limit.mutation-per-minute=100000"})
+@SpringBootTest(properties = { "app.outbox.fixed-delay=PT1H", "app.ocean-quest.sweep-delay=PT1H",
+        "app.security.rate-limit.mutation-per-minute=100000" })
 @AutoConfigureMockMvc
 class LeaderboardFlowIT {
     // 2030-01-01 is a Tuesday: the week began Monday 2029-12-31 and the month began 2030-01-01.
@@ -69,40 +70,79 @@ class LeaderboardFlowIT {
 
     static final class TestClock extends Clock {
         private final AtomicReference<Instant> now = new AtomicReference<>(NOW);
-        @Override public ZoneId getZone() { return ZoneId.of("UTC"); }
-        @Override public Clock withZone(ZoneId zone) { return this; }
-        @Override public Instant instant() { return now.get(); }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneId.of("UTC");
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now.get();
+        }
     }
 
     @TestConfiguration
     static class Config {
-        @Bean @Primary TestClock testClock() { return new TestClock(); }
+        @Bean
+        @Primary
+        TestClock testClock() {
+            return new TestClock();
+        }
     }
 
     @DynamicPropertySource
-    static void database(DynamicPropertyRegistry registry) { IntegrationFixtures.database(registry); }
+    static void database(DynamicPropertyRegistry registry) {
+        IntegrationFixtures.database(registry);
+    }
 
-    @AfterEach void cleanUp() { IntegrationFixtures.purgeUsers(jdbc, "lbit\\_%@example.test"); }
+    @AfterEach
+    void cleanUp() {
+        IntegrationFixtures.purgeUsers(jdbc, "lbit\\_%@example.test");
+    }
 
-    @MockBean FishGameApiClient fishApi;
-    @Autowired MockMvc mvc;
-    @Autowired ObjectMapper json;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired UserRepository users;
-    @Autowired PlayerProfileRepository profiles;
-    @Autowired ScoreAwardRepository awards;
-    @Autowired GameSessionRepository sessions;
-    @Autowired LeaderboardProjector projector;
-    @Autowired DomainEventDispatcher dispatcher;
-    @Autowired TestClock clock;
+    @MockBean
+    FishGameApiClient fishApi;
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    ObjectMapper json;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    UserRepository users;
+    @Autowired
+    PlayerProfileRepository profiles;
+    @Autowired
+    ScoreAwardRepository awards;
+    @Autowired
+    GameSessionRepository sessions;
+    @Autowired
+    LeaderboardProjector projector;
+    @Autowired
+    DomainEventDispatcher dispatcher;
+    @Autowired
+    TestClock clock;
 
     private AuthenticatedUser alice, bob, carol, dave;
     private UUID aliceId, bobId, carolId;
 
-    @BeforeEach void setUp() {
-        alice = newPlayer("alice"); bob = newPlayer("bob"); carol = newPlayer("carol"); dave = newPlayer("dave");
-        aliceId = playerId(alice); bobId = playerId(bob); carolId = playerId(carol);
-        when(fishApi.retrievePuzzle()).thenAnswer(i -> new FishGamePuzzle(URI.create("https://fish.example/data/pic.png"), 3, 2));
+    @BeforeEach
+    void setUp() {
+        alice = newPlayer("alice");
+        bob = newPlayer("bob");
+        carol = newPlayer("carol");
+        dave = newPlayer("dave");
+        aliceId = playerId(alice);
+        bobId = playerId(bob);
+        carolId = playerId(carol);
+        when(fishApi.retrievePuzzle())
+                .thenAnswer(i -> new FishGamePuzzle(URI.create("https://fish.example/data/pic.png"), 3, 2));
     }
 
     private AuthenticatedUser newPlayer(String name) {
@@ -114,17 +154,27 @@ class LeaderboardFlowIT {
         return AuthenticatedUser.of(user.getId(), user.getEmail(), "hash", true, "PLAYER");
     }
 
-    private UUID playerId(AuthenticatedUser as) { return profiles.findByUserId(as.id()).orElseThrow().getId(); }
+    private UUID playerId(AuthenticatedUser as) {
+        return profiles.findByUserId(as.id()).orElseThrow().getId();
+    }
 
-    private void award(UUID player, LeaderboardGame game, int points, Instant at) { awards.saveAndFlush(new ScoreAward(UUID.randomUUID(), player, game, points, at)); }
+    private void award(UUID player, LeaderboardGame game, int points, Instant at) {
+        awards.saveAndFlush(new ScoreAward(UUID.randomUUID(), player, game, points, at));
+    }
 
-    private MvcResult call(MockHttpServletRequestBuilder request, AuthenticatedUser as, int expectedStatus) throws Exception {
-        var result = mvc.perform(request.with(user(as)).with(csrf()).contentType(MediaType.APPLICATION_JSON)).andReturn();
-        assertEquals(expectedStatus, result.getResponse().getStatus(), result.getResponse().getContentAsString());
+    private MvcResult call(MockHttpServletRequestBuilder request, AuthenticatedUser as, int expectedStatus)
+            throws Exception {
+        var result = mvc.perform(request.with(user(as)).with(csrf()).contentType(MediaType.APPLICATION_JSON))
+                .andReturn();
+        assertEquals(expectedStatus, result.getResponse().getStatus(),
+                result.getResponse().getContentAsString());
         return result;
     }
 
-    private JsonNode board(AuthenticatedUser as, String query) throws Exception { return json.readTree(call(get("/api/v1/leaderboard?" + query), as, 200).getResponse().getContentAsString()); }
+    private JsonNode board(AuthenticatedUser as, String query) throws Exception {
+        return json.readTree(
+                call(get("/api/v1/leaderboard?" + query), as, 200).getResponse().getContentAsString());
+    }
 
     private static List<String> names(JsonNode board) {
         List<String> names = new ArrayList<>();
@@ -132,13 +182,17 @@ class LeaderboardFlowIT {
         return names;
     }
 
-    private String name(AuthenticatedUser as) { return profiles.findByUserId(as.id()).orElseThrow().getDisplayName(); }
+    private String name(AuthenticatedUser as) {
+        return profiles.findByUserId(as.id()).orElseThrow().getDisplayName();
+    }
 
-    @Test void requiresAuthentication() throws Exception {
+    @Test
+    void requiresAuthentication() throws Exception {
         assertEquals(401, mvc.perform(get("/api/v1/leaderboard")).andReturn().getResponse().getStatus());
     }
 
-    @Test void ranksByPointsAndBreaksTiesDeterministicallyByWhoReachedTheTotalFirst() throws Exception {
+    @Test
+    void ranksByPointsAndBreaksTiesDeterministicallyByWhoReachedTheTotalFirst() throws Exception {
         award(aliceId, LeaderboardGame.CODEBREAK, 300, NOW.minusSeconds(3600));
         award(carolId, LeaderboardGame.WORD_SCRAMBLE, 300, NOW.minusSeconds(60)); // same total, reached later
         award(bobId, LeaderboardGame.CODEBREAK, 200, NOW.minusSeconds(7200));
@@ -158,7 +212,8 @@ class LeaderboardFlowIT {
         assertEquals(names(overall), names(board(alice, "game=OVERALL&range=DAILY")));
     }
 
-    @Test void gameTabsOnlyCountThatGamesPoints() throws Exception {
+    @Test
+    void gameTabsOnlyCountThatGamesPoints() throws Exception {
         award(aliceId, LeaderboardGame.CODEBREAK, 100, NOW.minusSeconds(10));
         award(aliceId, LeaderboardGame.WORD_SCRAMBLE, 400, NOW.minusSeconds(10));
         award(bobId, LeaderboardGame.CODEBREAK, 250, NOW.minusSeconds(10));
@@ -168,15 +223,18 @@ class LeaderboardFlowIT {
         assertEquals(100, codebreak.at("/me/totalPoints").asInt());
         assertEquals(List.of(name(alice)), names(board(alice, "game=WORD_SCRAMBLE&range=DAILY")));
         assertEquals(List.of(name(carol)), names(board(alice, "game=OCEAN_QUEST&range=DAILY")));
-        assertEquals(List.of(name(alice), name(bob), name(carol)), names(board(alice, "game=OVERALL&range=DAILY")));
+        assertEquals(List.of(name(alice), name(bob), name(carol)),
+                names(board(alice, "game=OVERALL&range=DAILY")));
     }
 
-    @Test void timeFiltersUseTheScoreAwardTimestamp() throws Exception {
-        award(aliceId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2030-01-01T00:00:00Z"));   // today (inclusive lower bound)
-        award(bobId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2029-12-31T10:00:00Z"));     // Monday: this week, last month
-        award(carolId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2029-12-30T23:59:59Z"));   // Sunday: previous week
+    @Test
+    void timeFiltersUseTheScoreAwardTimestamp() throws Exception {
+        award(aliceId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2030-01-01T00:00:00Z")); // today (inclusive lower bound)
+        award(bobId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2029-12-31T10:00:00Z")); // Monday: this week, last month
+        award(carolId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2029-12-30T23:59:59Z")); // Sunday: previous week
         assertEquals(List.of(name(alice)), names(board(alice, "range=DAILY")));
-        assertEquals(List.of(name(bob), name(alice)), names(board(alice, "range=WEEKLY")), "equal totals: bob reached 100 first");
+        assertEquals(List.of(name(bob), name(alice)), names(board(alice, "range=WEEKLY")),
+                "equal totals: bob reached 100 first");
         assertEquals(List.of(name(alice)), names(board(alice, "range=MONTHLY")));
         JsonNode all = board(alice, "range=ALL_TIME&size=50");
         assertTrue(names(all).containsAll(List.of(name(alice), name(bob), name(carol))));
@@ -186,7 +244,8 @@ class LeaderboardFlowIT {
         assertEquals(0, daily.at("/me/totalPoints").asInt());
     }
 
-    @Test void paginationIsServerSideWithStableOrderAndAConstantTopPlayer() throws Exception {
+    @Test
+    void paginationIsServerSideWithStableOrderAndAConstantTopPlayer() throws Exception {
         AuthenticatedUser eve = newPlayer("eve");
         award(aliceId, LeaderboardGame.CODEBREAK, 500, NOW.minusSeconds(50));
         award(bobId, LeaderboardGame.CODEBREAK, 400, NOW.minusSeconds(50));
@@ -199,21 +258,25 @@ class LeaderboardFlowIT {
         assertEquals(List.of(name(alice), name(bob)), names(p0));
         assertEquals(List.of(name(carol), name(dave)), names(p1));
         assertEquals(List.of(name(eve)), names(p2));
-        assertEquals(3, p0.get("totalPages").asInt()); assertEquals(5, p0.get("totalPlayers").asInt());
+        assertEquals(3, p0.get("totalPages").asInt());
+        assertEquals(5, p0.get("totalPlayers").asInt());
         assertEquals(3, p1.at("/entries/0/rank").asInt());
-        assertEquals(name(alice), p2.at("/topPlayer/displayName").asText(), "top player stays the leader on every page");
+        assertEquals(name(alice), p2.at("/topPlayer/displayName").asText(),
+                "top player stays the leader on every page");
         assertEquals(5, p0.at("/me/rank").asInt(), "my rank is global, not page-relative");
         assertEquals(0, board(eve, "range=DAILY&page=9&size=2").get("entries").size());
     }
 
-    @Test void rejectsInvalidParametersAndNeverLeaksPrivateFields() throws Exception {
+    @Test
+    void rejectsInvalidParametersAndNeverLeaksPrivateFields() throws Exception {
         call(get("/api/v1/leaderboard?size=0"), alice, 400);
         call(get("/api/v1/leaderboard?size=51"), alice, 400);
         call(get("/api/v1/leaderboard?page=-1"), alice, 400);
         call(get("/api/v1/leaderboard?game=FISH_RESCUE"), alice, 400);
         call(get("/api/v1/leaderboard?range=YEARLY"), alice, 400);
         award(aliceId, LeaderboardGame.CODEBREAK, 100, NOW.minusSeconds(10));
-        String raw = call(get("/api/v1/leaderboard?range=DAILY"), bob, 200).getResponse().getContentAsString();
+        String raw = call(get("/api/v1/leaderboard?range=DAILY"), bob, 200).getResponse()
+                .getContentAsString();
         assertFalse(raw.contains("example.test"), raw);
         assertFalse(raw.toLowerCase().contains("email"), raw);
         assertFalse(raw.toLowerCase().contains("password"), raw);
@@ -221,37 +284,52 @@ class LeaderboardFlowIT {
         assertFalse(raw.contains(aliceId.toString()), "player ids are not public");
     }
 
-    @Test void deliveredEventsAreIdempotentAndRankTheEarner() throws Exception {
-        GameSession session = sessions.saveAndFlush(new GameSession(aliceId, GameType.CODEBREAK, Difficulty.EASY, NOW, NOW.plusSeconds(120)));
+    @Test
+    void deliveredEventsAreIdempotentAndRankTheEarner() throws Exception {
+        GameSession session = sessions.saveAndFlush(
+                new GameSession(aliceId, GameType.CODEBREAK, Difficulty.EASY, NOW, NOW.plusSeconds(120)));
         UUID outboxId = UUID.randomUUID();
-        String payload = json.writeValueAsString(new RoundSolvedEvent(UUID.randomUUID(), session.getId(), UUID.randomUUID(), aliceId, 275, NOW.minusSeconds(5)));
+        String payload = json.writeValueAsString(new RoundSolvedEvent(UUID.randomUUID(), session.getId(),
+                UUID.randomUUID(), aliceId, 275, NOW.minusSeconds(5)));
         var delivery = new DispatchedDomainEvent(outboxId, EventTypes.ROUND_SOLVED, payload);
-        projector.on(delivery); projector.on(delivery); projector.on(delivery);
+        projector.on(delivery);
+        projector.on(delivery);
+        projector.on(delivery);
         JsonNode codebreak = board(alice, "game=CODEBREAK&range=DAILY");
         assertEquals(275, codebreak.at("/me/totalPoints").asInt(), "a redelivery must not add points again");
         assertEquals(1, codebreak.at("/me/rank").asInt());
-        assertEquals(1, jdbc.queryForObject("select count(*) from score_awards where event_id = ?", Integer.class, outboxId));
+        assertEquals(1, jdbc.queryForObject("select count(*) from score_awards where event_id = ?",
+                Integer.class, outboxId));
     }
 
-    @Test void completingAnOceanQuestMissionUpdatesTheLeaderboardThroughTheOutbox() throws Exception {
-        String runId = json.readTree(call(post("/api/v1/ocean-quest/missions/CORAL_FRONTIER/runs"), alice, 200).getResponse().getContentAsString()).get("id").asText();
+    @Test
+    void completingAnOceanQuestMissionUpdatesTheLeaderboardThroughTheOutbox() throws Exception {
+        String runId = json
+                .readTree(call(post("/api/v1/ocean-quest/missions/CORAL_FRONTIER/runs"), alice, 200)
+                        .getResponse().getContentAsString())
+                .get("id").asText();
         JsonNode last = null;
         for (int i = 0; i < 5; i++) {
-            String cid = json.readTree(call(post("/api/v1/ocean-quest/runs/{r}/challenge", runId), alice, 200).getResponse().getContentAsString()).at("/challenge/id").asText();
+            String cid = json.readTree(call(post("/api/v1/ocean-quest/runs/{r}/challenge", runId), alice, 200)
+                    .getResponse().getContentAsString()).at("/challenge/id").asText();
             last = json.readTree(call(post("/api/v1/ocean-quest/runs/{r}/challenges/{c}/answers", runId, cid)
-                    .content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"fishCount\":3}"), alice, 200).getResponse().getContentAsString());
+                    .content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"fishCount\":3}"), alice, 200)
+                    .getResponse().getContentAsString());
         }
         int serverScore = last.at("/run/score").asInt();
         assertTrue(serverScore > 0);
         // Not visible until the outbox delivers: the board is an asynchronous read model of persisted facts.
         assertEquals(0, board(alice, "game=OCEAN_QUEST&range=DAILY").at("/me/totalPoints").asInt());
-        for (int i = 0; i < 3; i++) dispatcher.dispatch();
+        for (int i = 0; i < 3; i++)
+            dispatcher.dispatch();
         JsonNode oq = board(alice, "game=OCEAN_QUEST&range=DAILY");
         assertEquals(serverScore, oq.at("/me/totalPoints").asInt());
         assertEquals(1, oq.at("/me/rank").asInt());
-        assertEquals(serverScore, board(alice, "game=OVERALL&range=DAILY").at("/topPlayer/totalPoints").asInt());
+        assertEquals(serverScore,
+                board(alice, "game=OVERALL&range=DAILY").at("/topPlayer/totalPoints").asInt());
         // Dispatching again (retries) never double counts.
-        for (int i = 0; i < 2; i++) dispatcher.dispatch();
+        for (int i = 0; i < 2; i++)
+            dispatcher.dispatch();
         assertEquals(serverScore, board(alice, "game=OCEAN_QUEST&range=DAILY").at("/me/totalPoints").asInt());
     }
 }

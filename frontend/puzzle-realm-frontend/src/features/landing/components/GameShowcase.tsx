@@ -4,8 +4,13 @@ import { showcaseGames, type GameShowcaseItem } from '../data'
 
 export function GameCard({ game }: { game: GameShowcaseItem }) {
   return (
-    <article className={`lift group relative isolate flex min-h-[15rem] overflow-hidden rounded-3xl border-2 hover:shadow-[0_24px_60px_-18px_rgba(245,185,66,0.3)] ${game.frameClass}`}>
-      <span className={`absolute left-0 top-0 h-[3px] w-14 rounded-br ${game.accentClass}`} aria-hidden="true" />
+    <article
+      className={`lift group relative isolate flex min-h-[15rem] overflow-hidden rounded-3xl border-2 hover:shadow-[0_24px_60px_-18px_rgba(245,185,66,0.3)] ${game.frameClass}`}
+    >
+      <span
+        className={`absolute left-0 top-0 h-[3px] w-14 rounded-br ${game.accentClass}`}
+        aria-hidden="true"
+      />
       <img
         src={game.art}
         alt={game.artAlt}
@@ -29,8 +34,13 @@ export function GameCard({ game }: { game: GameShowcaseItem }) {
 
 export function GameShowcase() {
   return (
-    <section aria-labelledby="games-heading" className="mx-auto max-w-[1600px] px-5 sm:px-8 xl:px-[5%]">
-      <h2 id="games-heading" className="sr-only">Our games</h2>
+    <section
+      aria-labelledby="games-heading"
+      className="mx-auto max-w-[1600px] px-5 sm:px-8 xl:px-[5%]"
+    >
+      <h2 id="games-heading" className="sr-only">
+        Our games
+      </h2>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {showcaseGames.map((game) => (
           <GameCard key={game.id} game={game} />

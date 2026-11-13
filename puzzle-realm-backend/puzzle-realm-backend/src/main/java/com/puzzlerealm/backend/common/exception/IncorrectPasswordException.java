@@ -5,5 +5,7 @@ package com.puzzlerealm.backend.common.exception;
  * expired session and would sign the player out over a typo.
  */
 public class IncorrectPasswordException extends RuntimeException {
-    public IncorrectPasswordException(String message) { super(message); }
+    public IncorrectPasswordException(String message) {
+        super(message);
+    }
 }

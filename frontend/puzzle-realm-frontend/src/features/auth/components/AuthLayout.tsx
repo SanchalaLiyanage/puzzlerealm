@@ -15,7 +15,10 @@ interface AuthLayoutProps extends PropsWithChildren {
 export function AuthLayout({ title, subtitle, footer, children }: AuthLayoutProps) {
   return (
     <div className="grid min-h-screen bg-[#0b1d2e] lg:grid-cols-[56%_44%]">
-      <aside className="relative hidden overflow-hidden bg-linear-to-b from-[#0f3650] via-[#1a4560] to-[#224156] lg:block" aria-hidden="true">
+      <aside
+        className="relative hidden overflow-hidden bg-linear-to-b from-[#0f3650] via-[#1a4560] to-[#224156] lg:block"
+        aria-hidden="true"
+      >
         <img
           src={branchArt}
           alt=""
@@ -54,7 +57,9 @@ export function AuthLayout({ title, subtitle, footer, children }: AuthLayoutProp
         <div className="w-full max-w-[42rem] rounded-[2rem] bg-linear-to-br from-sky-300/60 via-white/10 to-gold-400/70 p-px shadow-[0_20px_80px_rgba(0,0,0,0.32),0_0_60px_rgba(245,185,66,0.12)]">
           <div className="rounded-[calc(2rem-1px)] bg-[#0c2236]/95 px-7 py-9 backdrop-blur-xl sm:px-11 sm:py-10">
             <div className="mx-auto mb-5 h-1 w-12 rounded-full bg-linear-to-r from-sky-300 to-gold-400" />
-            <h1 className="text-center font-display text-4xl font-bold tracking-tight text-white">{title}</h1>
+            <h1 className="text-center font-display text-4xl font-bold tracking-tight text-white">
+              {title}
+            </h1>
             <p className="mt-3 text-center text-slate-200">{subtitle}</p>
             <div className="mt-9">{children}</div>
             <p className="mt-8 text-center text-slate-200">{footer}</p>

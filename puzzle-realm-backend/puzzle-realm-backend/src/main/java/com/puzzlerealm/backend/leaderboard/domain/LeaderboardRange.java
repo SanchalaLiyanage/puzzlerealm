@@ -14,10 +14,11 @@ public enum LeaderboardRange {
     public Instant since(Instant now) {
         LocalDate today = now.atZone(ZoneOffset.UTC).toLocalDate();
         return switch (this) {
-            case DAILY -> today.atStartOfDay().toInstant(ZoneOffset.UTC);
-            case WEEKLY -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay().toInstant(ZoneOffset.UTC);
-            case MONTHLY -> today.withDayOfMonth(1).atStartOfDay().toInstant(ZoneOffset.UTC);
-            case ALL_TIME -> null;
+        case DAILY -> today.atStartOfDay().toInstant(ZoneOffset.UTC);
+        case WEEKLY -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay()
+                .toInstant(ZoneOffset.UTC);
+        case MONTHLY -> today.withDayOfMonth(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        case ALL_TIME -> null;
         };
     }
 }

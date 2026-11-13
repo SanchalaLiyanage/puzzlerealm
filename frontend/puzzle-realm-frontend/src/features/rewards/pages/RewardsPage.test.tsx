@@ -9,12 +9,32 @@ import { RewardsPage } from './RewardsPage'
 
 vi.mock('../api/rewardsApi')
 
-const item = (code: string, name: string, cost: number, over: Partial<CatalogItem> = {}): CatalogItem => ({
-  code, name, description: `${name} description`, icon: 'gift', cost, affordable: true, limitReached: false, owned: 0, ...over,
+const item = (
+  code: string,
+  name: string,
+  cost: number,
+  over: Partial<CatalogItem> = {},
+): CatalogItem => ({
+  code,
+  name,
+  description: `${name} description`,
+  icon: 'gift',
+  cost,
+  affordable: true,
+  limitReached: false,
+  owned: 0,
+  ...over,
 })
 
 const overview = (over: Partial<RewardsOverview> = {}): RewardsOverview => ({
-  summary: { availablePoints: 1200, lifetimePoints: 4320, rewardsClaimed: 12, achievementsUnlocked: 5, achievementsTotal: 6, nextReward: { code: 'PREMIUM_BADGE', name: 'Premium Badge', cost: 2000, pointsNeeded: 800 } },
+  summary: {
+    availablePoints: 1200,
+    lifetimePoints: 4320,
+    rewardsClaimed: 12,
+    achievementsUnlocked: 5,
+    achievementsTotal: 6,
+    nextReward: { code: 'PREMIUM_BADGE', name: 'Premium Badge', cost: 2000, pointsNeeded: 800 },
+  },
   catalog: [
     item('EXTRA_TIME', '+1 Extra Time', 500),
     item('EXTRA_LIFE', '+1 Life', 750),
@@ -23,13 +43,32 @@ const overview = (over: Partial<RewardsOverview> = {}): RewardsOverview => ({
   ],
   redemptions: [],
   achievements: [
-    { code: 'FIRST_WIN', title: 'First Win', description: 'Solve your first puzzle.', icon: 'trophy', unlocked: true, unlockedAt: '2026-06-01T10:00:00Z', progress: 1, target: 1 },
-    { code: 'TEN_WINS', title: 'Ten Wins', description: 'Solve ten puzzles.', icon: 'flame', unlocked: false, unlockedAt: null, progress: 4, target: 10 },
+    {
+      code: 'FIRST_WIN',
+      title: 'First Win',
+      description: 'Solve your first puzzle.',
+      icon: 'trophy',
+      unlocked: true,
+      unlockedAt: '2026-06-01T10:00:00Z',
+      progress: 1,
+      target: 1,
+    },
+    {
+      code: 'TEN_WINS',
+      title: 'Ten Wins',
+      description: 'Solve ten puzzles.',
+      icon: 'flame',
+      unlocked: false,
+      unlockedAt: null,
+      progress: 4,
+      target: 10,
+    },
   ],
   ...over,
 })
 
-const httpError = (status: number, data: object = {}) => new AxiosError('failed', String(status), undefined, undefined, { status, data } as AxiosResponse)
+const httpError = (status: number, data: object = {}) =>
+  new AxiosError('failed', String(status), undefined, undefined, { status, data } as AxiosResponse)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -44,7 +83,9 @@ describe('RewardsPage', () => {
     expect(within(summary).getByText('12')).toBeInTheDocument()
     expect(within(summary).getByText('5')).toBeInTheDocument()
 
-    expect(within(screen.getByRole('list', { name: /reward store/i })).getAllByRole('listitem')).toHaveLength(4)
+    expect(
+      within(screen.getByRole('list', { name: /reward store/i })).getAllByRole('listitem'),
+    ).toHaveLength(4)
     const progress = screen.getByRole('progressbar', { name: /next reward/i })
     expect(progress).toHaveAttribute('aria-valuenow', '1200')
     expect(progress).toHaveAttribute('aria-valuemax', '2000')
@@ -52,9 +93,19 @@ describe('RewardsPage', () => {
   })
 
   it('disables items the player cannot afford and marks one-per-player items they own', async () => {
-    vi.mocked(rewardsApi.overview).mockResolvedValue(overview({
-      catalog: [item('HINT_PACK', 'Hint Pack', 1000), item('PREMIUM_BADGE', 'Premium Badge', 2000, { limitReached: true, owned: 1, affordable: false }), item('EXTRA_LIFE', '+1 Life', 3000, { affordable: false })],
-    }))
+    vi.mocked(rewardsApi.overview).mockResolvedValue(
+      overview({
+        catalog: [
+          item('HINT_PACK', 'Hint Pack', 1000),
+          item('PREMIUM_BADGE', 'Premium Badge', 2000, {
+            limitReached: true,
+            owned: 1,
+            affordable: false,
+          }),
+          item('EXTRA_LIFE', '+1 Life', 3000, { affordable: false }),
+        ],
+      }),
+    )
     renderRoute(<RewardsPage />)
     expect(await screen.findByRole('button', { name: 'Redeem Hint Pack' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Redeem +1 Life' })).toBeDisabled()
@@ -67,16 +118,29 @@ describe('RewardsPage', () => {
     renderRoute(<RewardsPage />)
     await screen.findByRole('list', { name: /reward store/i })
     await user.selectOptions(screen.getByLabelText(/filter rewards/i), 'AFFORDABLE')
-    expect(within(screen.getByRole('list', { name: /reward store/i })).getAllByRole('listitem')).toHaveLength(3)
+    expect(
+      within(screen.getByRole('list', { name: /reward store/i })).getAllByRole('listitem'),
+    ).toHaveLength(3)
     await user.selectOptions(screen.getByLabelText(/filter rewards/i), 'LOCKED')
-    expect(within(screen.getByRole('list', { name: /reward store/i })).getAllByRole('listitem')).toHaveLength(1)
+    expect(
+      within(screen.getByRole('list', { name: /reward store/i })).getAllByRole('listitem'),
+    ).toHaveLength(1)
   })
 
   it('asks for confirmation, redeems on the server and shows the refreshed balance', async () => {
     const user = userEvent.setup()
     const after = overview({
       summary: { ...overview().summary, availablePoints: 200, rewardsClaimed: 13 },
-      redemptions: [{ id: 'r1', code: 'HINT_PACK', name: 'Hint Pack', icon: 'shield', cost: 1000, redeemedAt: '2026-06-10T12:00:00Z' }],
+      redemptions: [
+        {
+          id: 'r1',
+          code: 'HINT_PACK',
+          name: 'Hint Pack',
+          icon: 'shield',
+          cost: 1000,
+          redeemedAt: '2026-06-10T12:00:00Z',
+        },
+      ],
     })
     vi.mocked(rewardsApi.redeem).mockResolvedValue(after)
     renderRoute(<RewardsPage />)
@@ -90,10 +154,14 @@ describe('RewardsPage', () => {
     await waitFor(() => expect(rewardsApi.redeem).toHaveBeenCalledWith('HINT_PACK'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(await screen.findByText(/hint pack added to my rewards/i)).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: /rewards summary/i })).getByText('200')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: /rewards summary/i })).getByText('200'),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'My Rewards' }))
-    expect(within(screen.getByRole('list', { name: /claimed rewards/i })).getByText('Hint Pack')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('list', { name: /claimed rewards/i })).getByText('Hint Pack'),
+    ).toBeInTheDocument()
   })
 
   it('cancelling the dialog spends nothing', async () => {
@@ -107,11 +175,15 @@ describe('RewardsPage', () => {
 
   it('keeps the dialog open and shows the server reason when the redemption is rejected', async () => {
     const user = userEvent.setup()
-    vi.mocked(rewardsApi.redeem).mockRejectedValue(httpError(409, { detail: 'You need 5 more points to redeem Hint Pack' }))
+    vi.mocked(rewardsApi.redeem).mockRejectedValue(
+      httpError(409, { detail: 'You need 5 more points to redeem Hint Pack' }),
+    )
     renderRoute(<RewardsPage />)
     await user.click(await screen.findByRole('button', { name: 'Redeem Hint Pack' }))
     await user.click(screen.getByRole('button', { name: /confirm redeem/i }))
-    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('You need 5 more points')
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
+      'You need 5 more points',
+    )
   })
 
   it('shows an empty state for My Rewards and achievement progress', async () => {

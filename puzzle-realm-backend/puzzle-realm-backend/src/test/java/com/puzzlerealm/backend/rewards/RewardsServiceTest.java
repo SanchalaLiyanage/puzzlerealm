@@ -51,7 +51,8 @@ class RewardsServiceTest {
     private final RewardAchievementUnlockRepository unlocks = mock(RewardAchievementUnlockRepository.class);
     private final RewardAchievementService achievements = mock(RewardAchievementService.class);
     private final DomainEventOutboxService outbox = mock(DomainEventOutboxService.class);
-    private final RewardsService service = new RewardsService(current, profiles, ledger, redemptions, unlocks, achievements, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final RewardsService service = new RewardsService(current, profiles, ledger, redemptions, unlocks,
+            achievements, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
     private final List<RewardRedemption> bought = new ArrayList<>();
 
     RewardsServiceTest() {
@@ -60,9 +61,14 @@ class RewardsServiceTest {
         when(current.userId()).thenReturn(userId);
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(profiles.findByIdForUpdate(playerId)).thenReturn(Optional.of(profile));
-        when(redemptions.save(any())).thenAnswer(i -> { RewardRedemption r = i.getArgument(0); bought.add(r); return r; });
+        when(redemptions.save(any())).thenAnswer(i -> {
+            RewardRedemption r = i.getArgument(0);
+            bought.add(r);
+            return r;
+        });
         when(redemptions.findByPlayerIdOrderByRedeemedAtDesc(playerId)).thenAnswer(i -> List.copyOf(bought));
-        when(redemptions.countByPlayerIdAndItem(eq(playerId), any())).thenAnswer(i -> bought.stream().filter(r -> r.getItem() == i.getArgument(1)).count());
+        when(redemptions.countByPlayerIdAndItem(eq(playerId), any()))
+                .thenAnswer(i -> bought.stream().filter(r -> r.getItem() == i.getArgument(1)).count());
         when(unlocks.findByPlayerId(playerId)).thenReturn(List.of());
         when(achievements.statsFor(playerId)).thenReturn(new PlayerRewardStats(0, 0, 0, 0));
     }
@@ -99,7 +105,9 @@ class RewardsServiceTest {
         balance(1200, 0);
         RewardsOverview overview = service.redeem("hint_pack");
 
-        verify(ledger).save(org.mockito.ArgumentMatchers.<RewardLedgerEntry>argThat(e -> e.getType() == LedgerEntryType.SPEND && e.getPoints() == 1000 && e.getPlayerId().equals(playerId)));
+        verify(ledger).save(org.mockito.ArgumentMatchers
+                .<RewardLedgerEntry>argThat(e -> e.getType() == LedgerEntryType.SPEND && e.getPoints() == 1000
+                        && e.getPlayerId().equals(playerId)));
         verify(outbox).record(eq(EventTypes.REWARD_REDEEMED), eq("Player"), eq(playerId), any());
         verify(achievements).evaluate(playerId);
         assertEquals(1, bought.size());
@@ -111,7 +119,8 @@ class RewardsServiceTest {
     void redeemRejectsAnInsufficientBalanceWithoutWriting() {
         balance(499, 0);
 
-        InvalidGameStateException ex = assertThrows(InvalidGameStateException.class, () -> service.redeem("EXTRA_TIME"));
+        InvalidGameStateException ex = assertThrows(InvalidGameStateException.class,
+                () -> service.redeem("EXTRA_TIME"));
 
         assertTrue(ex.getMessage().contains("1 more points"));
         verify(ledger, never()).save(any());
@@ -132,7 +141,8 @@ class RewardsServiceTest {
 
         assertThrows(InvalidGameStateException.class, () -> service.redeem("PREMIUM_BADGE"));
         assertEquals(1, bought.size());
-        assertTrue(service.overview().catalog().stream().filter(c -> c.code().equals("PREMIUM_BADGE")).findFirst().orElseThrow().limitReached());
+        assertTrue(service.overview().catalog().stream().filter(c -> c.code().equals("PREMIUM_BADGE"))
+                .findFirst().orElseThrow().limitReached());
     }
 
     @Test
@@ -142,7 +152,8 @@ class RewardsServiceTest {
         service.redeem("EXTRA_LIFE");
 
         assertEquals(2, bought.size());
-        assertFalse(service.overview().catalog().stream().filter(c -> c.code().equals("EXTRA_LIFE")).findFirst().orElseThrow().limitReached());
+        assertFalse(service.overview().catalog().stream().filter(c -> c.code().equals("EXTRA_LIFE"))
+                .findFirst().orElseThrow().limitReached());
     }
 
     @Test

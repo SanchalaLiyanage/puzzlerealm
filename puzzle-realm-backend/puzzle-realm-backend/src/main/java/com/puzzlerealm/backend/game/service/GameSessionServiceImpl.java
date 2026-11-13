@@ -50,8 +50,10 @@ public class GameSessionServiceImpl implements GameSessionService {
 
     public GameSessionServiceImpl(GameSessionRepository sessions, CurrentPlayer player,
             ApplicationEventPublisher events, Clock clock, GameRoundLifecycleService rounds,
-            RoundFailureService failures, DifficultyRuleBook rules, List<GamePuzzleInitializer> initializerList,
-            RecoveryStatusSource recoveryStatus, @Value("${app.fish-rescue.max-recoveries:1}") int maxRecoveries) {
+            RoundFailureService failures, DifficultyRuleBook rules,
+            List<GamePuzzleInitializer> initializerList,
+            RecoveryStatusSource recoveryStatus,
+            @Value("${app.fish-rescue.max-recoveries:1}") int maxRecoveries) {
         this.sessions = sessions;
         this.player = player;
         this.events = events;
@@ -82,7 +84,8 @@ public class GameSessionServiceImpl implements GameSessionService {
         GameRound active = rounds.activate(round.getId(), duration);
 
         events.publishEvent(new GameStartedEvent(UUID.randomUUID(), session.getId(), playerId, now));
-        events.publishEvent(new RoundActivatedEvent(UUID.randomUUID(), session.getId(), active.getId(), playerId,
+        events.publishEvent(new RoundActivatedEvent(UUID.randomUUID(), session.getId(), active.getId(),
+                playerId,
                 session.getGameType().name(), session.getDifficulty().name(), active.getDeadlineAt(), now));
         return response(session);
     }
@@ -109,8 +112,10 @@ public class GameSessionServiceImpl implements GameSessionService {
     public GameRoundResponse currentRound(UUID sessionId) {
         GameSession session = owned(sessionId);
         GameRound round = rounds.current(session);
-        return new GameRoundResponse(round.getId(), round.getRoundNumber(), round.getStatus(), round.getStartedAt(),
-                round.getDeadlineAt(), round.getAttemptsUsed(), rules.forDifficulty(session.getDifficulty()).maxAttempts());
+        return new GameRoundResponse(round.getId(), round.getRoundNumber(), round.getStatus(),
+                round.getStartedAt(),
+                round.getDeadlineAt(), round.getAttemptsUsed(),
+                rules.forDifficulty(session.getDifficulty()).maxAttempts());
     }
 
     @Override
@@ -146,7 +151,8 @@ public class GameSessionServiceImpl implements GameSessionService {
         UUID sourceRoundId = session.getRecoverySourceRoundId();
         int remaining = Math.max(0, maxRecoveries - session.getRecoveryCount());
         if (sourceRoundId == null) {
-            return new RecoveryStatusResponse(false, null, session.getRecoveryCount(), remaining, null, null, false);
+            return new RecoveryStatusResponse(false, null, session.getRecoveryCount(), remaining, null, null,
+                    false);
         }
         RecoveryStatusSource.Snapshot snapshot = recoveryStatus.forSourceRound(sourceRoundId);
         boolean available = session.getStatus() == GameSessionStatus.RECOVERY_PENDING

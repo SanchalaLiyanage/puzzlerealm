@@ -4,15 +4,19 @@ import { levelProgress } from './level'
 
 describe('validateAvatarFile', () => {
   it('accepts the supported raster formats', () => {
-    for (const type of ['image/jpeg', 'image/png', 'image/webp']) expect(validateAvatarFile({ type, size: 1000 })).toBeNull()
+    for (const type of ['image/jpeg', 'image/png', 'image/webp'])
+      expect(validateAvatarFile({ type, size: 1000 })).toBeNull()
   })
 
   it('refuses scriptable or animated formats and other files', () => {
-    for (const type of ['image/svg+xml', 'image/gif', 'application/pdf', '']) expect(validateAvatarFile({ type, size: 1000 })).toMatch(/JPEG, PNG or WebP/)
+    for (const type of ['image/svg+xml', 'image/gif', 'application/pdf', ''])
+      expect(validateAvatarFile({ type, size: 1000 })).toMatch(/JPEG, PNG or WebP/)
   })
 
   it('refuses very large sources', () => {
-    expect(validateAvatarFile({ type: 'image/png', size: MAX_SOURCE_BYTES + 1 })).toMatch(/too large/)
+    expect(validateAvatarFile({ type: 'image/png', size: MAX_SOURCE_BYTES + 1 })).toMatch(
+      /too large/,
+    )
   })
 })
 

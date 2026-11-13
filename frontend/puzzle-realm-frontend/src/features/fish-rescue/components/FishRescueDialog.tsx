@@ -42,10 +42,17 @@ export function FishRescueDialog(props: FishRescueDialogProps) {
 }
 
 function trapFocus(event: React.KeyboardEvent, root: HTMLElement | null) {
-  const focusable = root?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])')
+  const focusable = root?.querySelectorAll<HTMLElement>(
+    'a[href], button:not([disabled]), input:not([disabled])',
+  )
   if (!focusable || focusable.length === 0) return
   const first = focusable[0]
   const last = focusable[focusable.length - 1]
-  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }

@@ -36,11 +36,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class OceanQuestRunStore {
     /** A run with all of its challenges, as of the end of a transaction. */
     public record Snapshot(OceanQuestRun run, List<OceanQuestChallenge> challenges) {
-        public OceanQuestChallenge active() { return challenges.stream().filter(OceanQuestChallenge::isActive).findFirst().orElse(null); }
-        public boolean needsChallenge() { return run.isActive() && active() == null && run.getFinishedChallenges() < run.getTotalChallenges(); }
+        public OceanQuestChallenge active() {
+            return challenges.stream().filter(OceanQuestChallenge::isActive).findFirst().orElse(null);
+        }
+
+        public boolean needsChallenge() {
+            return run.isActive() && active() == null
+                    && run.getFinishedChallenges() < run.getTotalChallenges();
+        }
     }
 
-    public record SubmitOutcome(Snapshot snapshot, OceanQuestChallenge challenge, boolean correct, int pointsEarned, Breakdown breakdown) { }
+    public record SubmitOutcome(Snapshot snapshot, OceanQuestChallenge challenge, boolean correct,
+            int pointsEarned, Breakdown breakdown) {
+    }
 
     private final OceanQuestRunRepository runs;
     private final OceanQuestChallengeRepository challenges;
@@ -49,21 +57,31 @@ public class OceanQuestRunStore {
     private final DomainEventOutboxService outbox;
     private final Clock clock;
 
-    public OceanQuestRunStore(OceanQuestRunRepository runs, OceanQuestChallengeRepository challenges, OceanQuestAttemptRepository attempts,
+    public OceanQuestRunStore(OceanQuestRunRepository runs, OceanQuestChallengeRepository challenges,
+            OceanQuestAttemptRepository attempts,
             OceanQuestProperties properties, DomainEventOutboxService outbox, Clock clock) {
-        this.runs = runs; this.challenges = challenges; this.attempts = attempts; this.properties = properties; this.outbox = outbox; this.clock = clock;
+        this.runs = runs;
+        this.challenges = challenges;
+        this.attempts = attempts;
+        this.properties = properties;
+        this.outbox = outbox;
+        this.clock = clock;
     }
 
     /** Starts a mission, or returns the player's existing active run of it, so a double click or refresh never creates two. */
     @Transactional
     public Snapshot startOrResume(UUID playerId, String missionCode) {
         MissionDefinition mission = properties.mission(missionCode);
-        var existing = runs.findFirstByPlayerIdAndMissionCodeAndStatus(playerId, mission.code(), RunStatus.ACTIVE);
-        if (existing.isPresent()) return snapshot(existing.get());
-        if (mission.unlockAfter() != null && !runs.existsByPlayerIdAndMissionCodeAndStatus(playerId, mission.unlockAfter(), RunStatus.PASSED)) {
+        var existing = runs.findFirstByPlayerIdAndMissionCodeAndStatus(playerId, mission.code(),
+                RunStatus.ACTIVE);
+        if (existing.isPresent())
+            return snapshot(existing.get());
+        if (mission.unlockAfter() != null && !runs.existsByPlayerIdAndMissionCodeAndStatus(playerId,
+                mission.unlockAfter(), RunStatus.PASSED)) {
             throw new InvalidGameStateException("Mission is locked");
         }
-        return snapshot(runs.saveAndFlush(new OceanQuestRun(playerId, mission.code(), mission.challengeCount(), clock.instant())));
+        return snapshot(runs.saveAndFlush(
+                new OceanQuestRun(playerId, mission.code(), mission.challengeCount(), clock.instant())));
     }
 
     /** Settles any overdue challenge (the server owns the deadline) and reports what the player must do next. */
@@ -72,7 +90,8 @@ public class OceanQuestRunStore {
         OceanQuestRun run = lock(playerId, runId);
         if (run.isActive()) {
             var active = challenges.findByRunIdAndStatus(run.getId(), ChallengeStatus.ACTIVE);
-            if (active.isPresent() && active.get().isOverdue(clock.instant())) timeOut(run, active.get(), clock.instant());
+            if (active.isPresent() && active.get().isOverdue(clock.instant()))
+                timeOut(run, active.get(), clock.instant());
         }
         return snapshot(run);
     }
@@ -81,13 +100,17 @@ public class OceanQuestRunStore {
     @Transactional
     public Snapshot issue(UUID playerId, UUID runId, FishGamePuzzle puzzle) {
         OceanQuestRun run = lock(playerId, runId);
-        if (!run.isActive()) throw new InvalidGameStateException("Mission is not active");
+        if (!run.isActive())
+            throw new InvalidGameStateException("Mission is not active");
         Snapshot current = snapshot(run);
-        if (!current.needsChallenge()) return current;
+        if (!current.needsChallenge())
+            return current;
         MissionDefinition mission = properties.mission(run.getMissionCode());
         Instant now = clock.instant();
-        OceanQuestChallenge challenge = new OceanQuestChallenge(run.getId(), run.getFinishedChallenges(), puzzle.questionImage().toString(),
-                puzzle.fishCount(), puzzle.chestCount(), mission.maxAttempts(), now, now.plusSeconds(mission.secondsPerChallenge()));
+        OceanQuestChallenge challenge = new OceanQuestChallenge(run.getId(), run.getFinishedChallenges(),
+                puzzle.questionImage().toString(),
+                puzzle.fishCount(), puzzle.chestCount(), mission.maxAttempts(), now,
+                now.plusSeconds(mission.secondsPerChallenge()));
         challenges.saveAndFlush(challenge);
         return snapshot(run);
     }
@@ -96,14 +119,18 @@ public class OceanQuestRunStore {
     @Transactional
     public SubmitOutcome submit(UUID playerId, UUID runId, UUID challengeId, UUID requestId, int fishCount) {
         OceanQuestRun run = lock(playerId, runId);
-        OceanQuestChallenge challenge = challenges.findByIdAndRunId(challengeId, runId).orElseThrow(() -> new ResourceNotFoundException("Challenge was not found"));
+        OceanQuestChallenge challenge = challenges.findByIdAndRunId(challengeId, runId)
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge was not found"));
         var prior = attempts.findByChallengeIdAndRequestId(challengeId, requestId);
         if (prior.isPresent()) {
-            if (prior.get().getSubmittedFishCount() != fishCount) throw new InvalidGameStateException("requestId was reused with a different answer");
+            if (prior.get().getSubmittedFishCount() != fishCount)
+                throw new InvalidGameStateException("requestId was reused with a different answer");
             boolean correct = prior.get().isCorrect();
-            return new SubmitOutcome(snapshot(run), challenge, correct, correct ? challenge.getEarnedPoints() : 0, null);
+            return new SubmitOutcome(snapshot(run), challenge, correct,
+                    correct ? challenge.getEarnedPoints() : 0, null);
         }
-        if (!run.isActive() || !challenge.isActive()) throw new InvalidGameStateException("Challenge is not active");
+        if (!run.isActive() || !challenge.isActive())
+            throw new InvalidGameStateException("Challenge is not active");
         Instant now = clock.instant();
         if (challenge.isOverdue(now)) {
             timeOut(run, challenge, now);
@@ -111,15 +138,19 @@ public class OceanQuestRunStore {
         }
         challenge.useAttempt();
         boolean correct = challenge.getExpectedFishCount() == fishCount;
-        attempts.save(new OceanQuestAttempt(challengeId, requestId, challenge.getAttemptsUsed(), fishCount, correct, now));
+        attempts.save(new OceanQuestAttempt(challengeId, requestId, challenge.getAttemptsUsed(), fishCount,
+                correct, now));
         MissionDefinition mission = properties.mission(run.getMissionCode());
         Duration remaining = Duration.between(now, challenge.getDeadlineAt());
         if (correct) {
-            Breakdown breakdown = OceanQuestScoring.score(mission, remaining, challenge.getAttemptsUsed(), run.getCurrentStreak(), properties.maxStreakBonusSteps());
-            close(run, challenge, ChallengeStatus.SOLVED, breakdown.total(), OceanQuestScoring.remainingFraction(mission, remaining), now);
+            Breakdown breakdown = OceanQuestScoring.score(mission, remaining, challenge.getAttemptsUsed(),
+                    run.getCurrentStreak(), properties.maxStreakBonusSteps());
+            close(run, challenge, ChallengeStatus.SOLVED, breakdown.total(),
+                    OceanQuestScoring.remainingFraction(mission, remaining), now);
             return new SubmitOutcome(snapshot(run), challenge, true, breakdown.total(), breakdown);
         }
-        if (challenge.attemptsRemaining() == 0) close(run, challenge, ChallengeStatus.FAILED, 0, 0, now);
+        if (challenge.attemptsRemaining() == 0)
+            close(run, challenge, ChallengeStatus.FAILED, 0, 0, now);
         return new SubmitOutcome(snapshot(run), challenge, false, 0, null);
     }
 
@@ -128,7 +159,8 @@ public class OceanQuestRunStore {
         OceanQuestRun run = lock(playerId, runId);
         run.abandon(clock.instant());
         // The unfinished picture is retired without scoring or events: abandoning is not a failure.
-        challenges.findByRunIdAndStatus(run.getId(), ChallengeStatus.ACTIVE).ifPresent(c -> c.close(ChallengeStatus.FAILED, 0, clock.instant()));
+        challenges.findByRunIdAndStatus(run.getId(), ChallengeStatus.ACTIVE)
+                .ifPresent(c -> c.close(ChallengeStatus.FAILED, 0, clock.instant()));
         return snapshot(run);
     }
 
@@ -140,7 +172,8 @@ public class OceanQuestRunStore {
         for (OceanQuestChallenge stale : challenges.findOverdue(now, PageRequest.of(0, limit))) {
             OceanQuestRun run = runs.findByIdForUpdate(stale.getRunId()).orElse(null);
             OceanQuestChallenge challenge = challenges.findById(stale.getId()).orElse(null);
-            if (run == null || challenge == null || !challenge.isOverdue(now) || !run.isActive()) continue;
+            if (run == null || challenge == null || !challenge.isOverdue(now) || !run.isActive())
+                continue;
             timeOut(run, challenge, now);
             closed++;
         }
@@ -151,26 +184,33 @@ public class OceanQuestRunStore {
         close(run, challenge, ChallengeStatus.TIMED_OUT, 0, 0, now);
     }
 
-    private void close(OceanQuestRun run, OceanQuestChallenge challenge, ChallengeStatus outcome, int points, double timeFraction, Instant now) {
+    private void close(OceanQuestRun run, OceanQuestChallenge challenge, ChallengeStatus outcome, int points,
+            double timeFraction, Instant now) {
         challenge.close(outcome, points, now);
-        boolean finished = run.recordClosed(outcome == ChallengeStatus.SOLVED, points, properties.passAccuracy(), now);
+        boolean finished = run.recordClosed(outcome == ChallengeStatus.SOLVED, points,
+                properties.passAccuracy(), now);
         String type = switch (outcome) {
-            case SOLVED -> EventTypes.OCEAN_QUEST_CHALLENGE_SOLVED;
-            case FAILED -> EventTypes.OCEAN_QUEST_CHALLENGE_FAILED;
-            default -> EventTypes.OCEAN_QUEST_CHALLENGE_TIMED_OUT;
+        case SOLVED -> EventTypes.OCEAN_QUEST_CHALLENGE_SOLVED;
+        case FAILED -> EventTypes.OCEAN_QUEST_CHALLENGE_FAILED;
+        default -> EventTypes.OCEAN_QUEST_CHALLENGE_TIMED_OUT;
         };
-        outbox.record(type, "OceanQuestRun", run.getId(), new ChallengeClosed(UUID.randomUUID(), run.getId(), challenge.getId(), run.getPlayerId(),
-                run.getMissionCode(), outcome.name(), points, run.getCurrentStreak(), timeFraction, now));
+        outbox.record(type, "OceanQuestRun", run.getId(),
+                new ChallengeClosed(UUID.randomUUID(), run.getId(), challenge.getId(), run.getPlayerId(),
+                        run.getMissionCode(), outcome.name(), points, run.getCurrentStreak(), timeFraction,
+                        now));
         if (finished) {
             boolean passed = run.getStatus() == RunStatus.PASSED;
-            outbox.record(EventTypes.OCEAN_QUEST_MISSION_COMPLETED, "OceanQuestRun", run.getId(), new MissionCompleted(UUID.randomUUID(), run.getId(),
-                    run.getPlayerId(), run.getMissionCode(), passed, run.getCorrectCount() == run.getTotalChallenges(), run.getScore(),
-                    run.getCorrectCount(), run.getTotalChallenges(), run.getBestStreak(), now));
+            outbox.record(EventTypes.OCEAN_QUEST_MISSION_COMPLETED, "OceanQuestRun", run.getId(),
+                    new MissionCompleted(UUID.randomUUID(), run.getId(),
+                            run.getPlayerId(), run.getMissionCode(), passed,
+                            run.getCorrectCount() == run.getTotalChallenges(), run.getScore(),
+                            run.getCorrectCount(), run.getTotalChallenges(), run.getBestStreak(), now));
         }
     }
 
     private OceanQuestRun lock(UUID playerId, UUID runId) {
-        return runs.findByIdAndPlayerIdForUpdate(runId, playerId).orElseThrow(() -> new ResourceNotFoundException("Mission run was not found"));
+        return runs.findByIdAndPlayerIdForUpdate(runId, playerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Mission run was not found"));
     }
 
     private Snapshot snapshot(OceanQuestRun run) {

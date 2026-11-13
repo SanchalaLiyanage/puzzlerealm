@@ -36,23 +36,30 @@ class AuthServiceImplTest {
     private final LoginAttemptService attempts = mock(LoginAttemptService.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final AuthServiceImpl service = new AuthServiceImpl(users, profiles, encoder,
-            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), manager, mock(SessionAuthenticationStrategy.class), attempts, events);
+            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), manager, mock(SessionAuthenticationStrategy.class),
+            attempts, events);
 
-    private static RegisterRequest request() { return new RegisterRequest("Alice@Example.com", "alice", "a-very-long-password"); }
+    private static RegisterRequest request() {
+        return new RegisterRequest("Alice@Example.com", "alice", "a-very-long-password");
+    }
 
-    @Test void duplicateEmailAndDuplicateUsernameGiveTheSameAnswer() {
+    @Test
+    void duplicateEmailAndDuplicateUsernameGiveTheSameAnswer() {
         when(users.existsByEmail("alice@example.com")).thenReturn(true);
-        String emailClash = assertThrows(IllegalArgumentException.class, () -> service.register(request())).getMessage();
+        String emailClash = assertThrows(IllegalArgumentException.class, () -> service.register(request()))
+                .getMessage();
 
         when(users.existsByEmail("alice@example.com")).thenReturn(false);
         when(users.existsByUsername("alice")).thenReturn(true);
-        String usernameClash = assertThrows(IllegalArgumentException.class, () -> service.register(request())).getMessage();
+        String usernameClash = assertThrows(IllegalArgumentException.class, () -> service.register(request()))
+                .getMessage();
 
         assertEquals(emailClash, usernameClash);
         assertEquals(AuthServiceImpl.REGISTRATION_REJECTED, emailClash);
     }
 
-    @Test void successfulRegistrationPublishesIdentityEventWithoutSecrets() {
+    @Test
+    void successfulRegistrationPublishesIdentityEventWithoutSecrets() {
         when(encoder.encode("a-very-long-password")).thenReturn("hashed");
         when(users.saveAndFlush(any(User.class))).thenAnswer(i -> i.getArgument(0));
         when(profiles.save(any(PlayerProfile.class))).thenAnswer(i -> i.getArgument(0));
@@ -66,18 +73,22 @@ class AuthServiceImplTest {
         assertFalse(text.contains("hashed") || text.contains("example.com"));
     }
 
-    @Test void lockedAccountIsRejectedWithoutTouchingAuthentication() {
+    @Test
+    void lockedAccountIsRejectedWithoutTouchingAuthentication() {
         when(attempts.isLocked("alice")).thenReturn(true);
 
-        assertThrows(BadCredentialsException.class, () -> service.login(new LoginRequest("Alice", "whatever-password"), null, null));
+        assertThrows(BadCredentialsException.class,
+                () -> service.login(new LoginRequest("Alice", "whatever-password"), null, null));
 
         verify(manager, never()).authenticate(any());
     }
 
-    @Test void failedLoginIsCountedAndAnswersGenerically() {
+    @Test
+    void failedLoginIsCountedAndAnswersGenerically() {
         when(manager.authenticate(any())).thenThrow(new BadCredentialsException("bad"));
 
-        var ex = assertThrows(BadCredentialsException.class, () -> service.login(new LoginRequest("alice", "wrong-password-x"), null, null));
+        var ex = assertThrows(BadCredentialsException.class,
+                () -> service.login(new LoginRequest("alice", "wrong-password-x"), null, null));
 
         assertEquals("Invalid credentials", ex.getMessage());
         verify(attempts).onFailure("alice");

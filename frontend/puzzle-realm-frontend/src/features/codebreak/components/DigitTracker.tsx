@@ -7,15 +7,23 @@ const styles = {
   'in-code': 'border-gold-400/60 bg-gold-400/15 text-gold-300',
 } as const
 
-const labels = { unknown: 'not yet known', eliminated: 'not in the code', 'in-code': 'in the code' } as const
+const labels = {
+  unknown: 'not yet known',
+  eliminated: 'not in the code',
+  'in-code': 'in the code',
+} as const
 
 /** Auto-updating digit board: only shows facts that follow with certainty from earlier feedback. */
 export function DigitTracker({ guesses }: { guesses: CodebreakGuess[] }) {
   const insights = deriveDigitInsights(guesses)
   return (
     <section aria-labelledby="tracker-heading" className="glass mt-6 rounded-3xl p-5 sm:p-6">
-      <h2 id="tracker-heading" className="font-display text-lg font-bold text-white">Digit tracker</h2>
-      <p className="mt-1 text-xs text-slate-400">Digits are crossed out automatically when a guess proves they are not in the code.</p>
+      <h2 id="tracker-heading" className="font-display text-lg font-bold text-white">
+        Digit tracker
+      </h2>
+      <p className="mt-1 text-xs text-slate-400">
+        Digits are crossed out automatically when a guess proves they are not in the code.
+      </p>
       <ul className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10" aria-label="Digit status">
         {insights.map(({ digit, status }) => (
           <li

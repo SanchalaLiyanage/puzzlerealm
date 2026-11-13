@@ -26,29 +26,48 @@ public class LifecycleAuditListener {
     private static final Logger log = LoggerFactory.getLogger(LifecycleAuditListener.class);
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(GameStartedEvent e) { log.info("audit type=GAME_STARTED sessionId={} playerId={}", e.sessionId(), e.playerId()); }
+    public void on(GameStartedEvent e) {
+        log.info("audit type=GAME_STARTED sessionId={} playerId={}", e.sessionId(), e.playerId());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(RoundSolvedEvent e) { log.info("audit type=ROUND_SOLVED sessionId={} roundId={} score={}", e.sessionId(), e.roundId(), e.earnedScore()); }
+    public void on(RoundSolvedEvent e) {
+        log.info("audit type=ROUND_SOLVED sessionId={} roundId={} score={}", e.sessionId(), e.roundId(),
+                e.earnedScore());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(RoundExpiredEvent e) { log.info("audit type=ROUND_EXPIRED sessionId={} roundId={}", e.sessionId(), e.roundId()); }
+    public void on(RoundExpiredEvent e) {
+        log.info("audit type=ROUND_EXPIRED sessionId={} roundId={}", e.sessionId(), e.roundId());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(RoundFailedEvent e) { log.info("audit type=ROUND_FAILED sessionId={} roundId={}", e.sessionId(), e.roundId()); }
+    public void on(RoundFailedEvent e) {
+        log.info("audit type=ROUND_FAILED sessionId={} roundId={}", e.sessionId(), e.roundId());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(LifeLostEvent e) { log.info("audit type=LIFE_LOST sessionId={} livesRemaining={}", e.sessionId(), e.livesRemaining()); }
+    public void on(LifeLostEvent e) {
+        log.info("audit type=LIFE_LOST sessionId={} livesRemaining={}", e.sessionId(), e.livesRemaining());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(RecoveryOfferedEvent e) { log.info("audit type=RECOVERY_OFFERED sessionId={} roundId={}", e.sessionId(), e.roundId()); }
+    public void on(RecoveryOfferedEvent e) {
+        log.info("audit type=RECOVERY_OFFERED sessionId={} roundId={}", e.sessionId(), e.roundId());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(UserRegisteredEvent e) { log.info("audit type=USER_REGISTERED userId={}", e.userId()); }
+    public void on(UserRegisteredEvent e) {
+        log.info("audit type=USER_REGISTERED userId={}", e.userId());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(UserLoggedInEvent e) { log.info("audit type=USER_LOGGED_IN userId={}", e.userId()); }
+    public void on(UserLoggedInEvent e) {
+        log.info("audit type=USER_LOGGED_IN userId={}", e.userId());
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void on(AccountLockedEvent e) { log.warn("audit type=ACCOUNT_LOCKED userId={} until={}", e.userId(), e.lockedUntil()); }
+    public void on(AccountLockedEvent e) {
+        log.warn("audit type=ACCOUNT_LOCKED userId={} until={}", e.userId(), e.lockedUntil());
+    }
 }

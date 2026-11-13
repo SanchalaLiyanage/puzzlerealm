@@ -1,4 +1,15 @@
-import { Bell, CalendarDays, Gamepad2, House, Info, LogOut, Menu, Trophy, X, type LucideIcon } from 'lucide-react'
+import {
+  Bell,
+  CalendarDays,
+  Gamepad2,
+  House,
+  Info,
+  LogOut,
+  Menu,
+  Trophy,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth, useLogout } from '../../features/auth/hooks/useAuth'
@@ -40,7 +51,10 @@ function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-xl py-1 pl-1 pr-3 text-sm font-semibold text-white transition hover:bg-white/10"
         >
-          <span className="grid size-9 place-items-center rounded-full bg-linear-to-b from-gold-300 to-gold-500 font-bold text-realm-950" aria-hidden="true">
+          <span
+            className="grid size-9 place-items-center rounded-full bg-linear-to-b from-gold-300 to-gold-500 font-bold text-realm-950"
+            aria-hidden="true"
+          >
             {user.displayName.charAt(0).toUpperCase()}
           </span>
           <span className="max-w-32 truncate">{user.displayName}</span>
@@ -62,8 +76,12 @@ function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      <Link to="/login" onClick={onNavigate} className={buttonStyles('outline')}>Log In</Link>
-      <Link to="/signup" onClick={onNavigate} className={buttonStyles('primary')}>Sign Up</Link>
+      <Link to="/login" onClick={onNavigate} className={buttonStyles('outline')}>
+        Log In
+      </Link>
+      <Link to="/signup" onClick={onNavigate} className={buttonStyles('primary')}>
+        Sign Up
+      </Link>
     </>
   )
 }
@@ -89,7 +107,11 @@ export function Header() {
 
         <div className="ml-auto hidden items-center gap-4 lg:flex">
           <span className="h-9 w-px bg-white/15" aria-hidden="true" />
-          <button type="button" aria-label="Notifications" className="relative grid size-10 place-items-center rounded-full text-white transition hover:bg-white/10">
+          <button
+            type="button"
+            aria-label="Notifications"
+            className="relative grid size-10 place-items-center rounded-full text-white transition hover:bg-white/10"
+          >
             <Bell className="size-6" aria-hidden="true" />
           </button>
           <AccountActions />
@@ -111,7 +133,13 @@ export function Header() {
         <div id="mobile-menu" className="border-t border-white/10 bg-realm-900 px-5 py-4 lg:hidden">
           <div className="mx-auto grid max-w-xl gap-1">
             {navItems.map(({ label, to, icon: Icon }) => (
-              <NavLink key={label} to={to} end={to === '/'} onClick={closeMenu} className={navLinkClass}>
+              <NavLink
+                key={label}
+                to={to}
+                end={to === '/'}
+                onClick={closeMenu}
+                className={navLinkClass}
+              >
                 <Icon className="size-5" aria-hidden="true" />
                 {label}
               </NavLink>

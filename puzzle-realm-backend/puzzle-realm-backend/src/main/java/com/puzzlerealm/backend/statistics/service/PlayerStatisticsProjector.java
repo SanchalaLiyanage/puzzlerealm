@@ -36,8 +36,14 @@ public class PlayerStatisticsProjector {
     private final ObjectMapper json;
     private final Clock clock;
 
-    public PlayerStatisticsProjector(ProcessedDomainEventRepository processed, PlayerGameStatisticsRepository statistics, GameSessionRepository sessions, ObjectMapper json, Clock clock) {
-        this.processed = processed; this.statistics = statistics; this.sessions = sessions; this.json = json; this.clock = clock;
+    public PlayerStatisticsProjector(ProcessedDomainEventRepository processed,
+            PlayerGameStatisticsRepository statistics, GameSessionRepository sessions, ObjectMapper json,
+            Clock clock) {
+        this.processed = processed;
+        this.statistics = statistics;
+        this.sessions = sessions;
+        this.json = json;
+        this.clock = clock;
     }
 
     @EventListener
@@ -45,7 +51,8 @@ public class PlayerStatisticsProjector {
     public void on(DispatchedDomainEvent event) {
         boolean won = EventTypes.ROUND_SOLVED.equals(event.eventType());
         boolean lost = EventTypes.ROUND_FAILED.equals(event.eventType());
-        if (!won && !lost) return;
+        if (!won && !lost)
+            return;
         if (processed.existsByConsumerAndEventId(CONSUMER, event.eventId())) {
             log.info("statistics_event_skipped reason=already_processed eventId={}", event.eventId());
             return;
@@ -58,8 +65,12 @@ public class PlayerStatisticsProjector {
             log.warn("statistics_event_skipped reason=unknown_session eventId={}", event.eventId());
         } else {
             var now = clock.instant();
-            PlayerGameStatistics row = statistics.findByPlayerIdAndGameType(playerId, gameType).orElseGet(() -> new PlayerGameStatistics(playerId, gameType, now));
-            if (won) row.recordWin(payload.path("earnedScore").asInt(0), now); else row.recordLoss(now);
+            PlayerGameStatistics row = statistics.findByPlayerIdAndGameType(playerId, gameType)
+                    .orElseGet(() -> new PlayerGameStatistics(playerId, gameType, now));
+            if (won)
+                row.recordWin(payload.path("earnedScore").asInt(0), now);
+            else
+                row.recordLoss(now);
             statistics.save(row);
         }
         processed.save(new ProcessedDomainEvent(CONSUMER, event.eventId(), clock.instant()));
@@ -69,7 +80,8 @@ public class PlayerStatisticsProjector {
         try {
             return json.readTree(event.payload());
         } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Malformed " + event.eventType() + " payload for event " + event.eventId(), ex);
+            throw new IllegalStateException(
+                    "Malformed " + event.eventType() + " payload for event " + event.eventId(), ex);
         }
     }
 }

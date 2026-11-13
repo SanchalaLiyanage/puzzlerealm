@@ -19,12 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class RewardsController {
     private final RewardsService service;
 
-    public RewardsController(RewardsService service) { this.service = service; }
+    public RewardsController(RewardsService service) {
+        this.service = service;
+    }
 
     @GetMapping
-    public RewardsOverview overview() { return service.overview(); }
+    public RewardsOverview overview() {
+        return service.overview();
+    }
 
     /** 409 when the balance is too low or a one-per-player reward is already owned; 400 for an unknown reward code. */
     @PostMapping("/redemptions")
-    public RewardsOverview redeem(@Valid @RequestBody RedeemRequest request) { return service.redeem(request.rewardCode()); }
+    public RewardsOverview redeem(@Valid @RequestBody RedeemRequest request) {
+        return service.redeem(request.rewardCode());
+    }
 }

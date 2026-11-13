@@ -38,8 +38,13 @@ public class LeaderboardProjector {
     private final ObjectMapper json;
     private final Clock clock;
 
-    public LeaderboardProjector(ProcessedDomainEventRepository processed, ScoreAwardRepository awards, GameSessionRepository sessions, ObjectMapper json, Clock clock) {
-        this.processed = processed; this.awards = awards; this.sessions = sessions; this.json = json; this.clock = clock;
+    public LeaderboardProjector(ProcessedDomainEventRepository processed, ScoreAwardRepository awards,
+            GameSessionRepository sessions, ObjectMapper json, Clock clock) {
+        this.processed = processed;
+        this.awards = awards;
+        this.sessions = sessions;
+        this.json = json;
+        this.clock = clock;
     }
 
     @EventListener
@@ -47,8 +52,10 @@ public class LeaderboardProjector {
     public void on(DispatchedDomainEvent event) {
         boolean round = EventTypes.ROUND_SOLVED.equals(event.eventType());
         boolean ocean = EventTypes.OCEAN_QUEST_CHALLENGE_SOLVED.equals(event.eventType());
-        if (!round && !ocean) return;
-        if (processed.existsByConsumerAndEventId(CONSUMER, event.eventId()) || awards.existsByEventId(event.eventId())) {
+        if (!round && !ocean)
+            return;
+        if (processed.existsByConsumerAndEventId(CONSUMER, event.eventId())
+                || awards.existsByEventId(event.eventId())) {
             log.info("leaderboard_event_skipped reason=already_processed eventId={}", event.eventId());
             return;
         }
@@ -56,7 +63,8 @@ public class LeaderboardProjector {
         UUID playerId = UUID.fromString(payload.required("playerId").asText());
         int points = payload.path(round ? "earnedScore" : "points").asInt(0);
         LeaderboardGame game = round
-                ? sessions.findById(UUID.fromString(payload.required("sessionId").asText())).map(s -> LeaderboardGame.fromGameType(s.getGameType())).orElse(null)
+                ? sessions.findById(UUID.fromString(payload.required("sessionId").asText()))
+                        .map(s -> LeaderboardGame.fromGameType(s.getGameType())).orElse(null)
                 : LeaderboardGame.OCEAN_QUEST;
         if (game == null || points <= 0) {
             log.info("leaderboard_event_skipped reason=no_points eventId={}", event.eventId());
@@ -76,7 +84,8 @@ public class LeaderboardProjector {
         try {
             return json.readTree(event.payload());
         } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Malformed " + event.eventType() + " payload for event " + event.eventId(), ex);
+            throw new IllegalStateException(
+                    "Malformed " + event.eventType() + " payload for event " + event.eventId(), ex);
         }
     }
 }

@@ -21,21 +21,28 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** Role-based authorisation: the real {@link SecurityConfig} rules are loaded, only collaborators are mocked. */
 @WebMvcTest(AdminController.class)
-@Import({SecurityConfig.class, AbuseProtectionFilter.class})
+@Import({ SecurityConfig.class, AbuseProtectionFilter.class })
 class AdminSecurityTest {
-    @Autowired MockMvc mvc;
-    @MockBean DomainEventOutboxService outbox;
-    @MockBean UserDetailsService userDetails;
+    @Autowired
+    MockMvc mvc;
+    @MockBean
+    DomainEventOutboxService outbox;
+    @MockBean
+    UserDetailsService userDetails;
 
-    @Test void anonymousUserIsUnauthorised() throws Exception {
+    @Test
+    void anonymousUserIsUnauthorised() throws Exception {
         mvc.perform(get("/api/v1/admin/event-pipeline")).andExpect(status().isUnauthorized());
     }
 
-    @Test void playerRoleIsForbidden() throws Exception {
-        mvc.perform(get("/api/v1/admin/event-pipeline").with(user("player").roles("PLAYER"))).andExpect(status().isForbidden());
+    @Test
+    void playerRoleIsForbidden() throws Exception {
+        mvc.perform(get("/api/v1/admin/event-pipeline").with(user("player").roles("PLAYER")))
+                .andExpect(status().isForbidden());
     }
 
-    @Test void adminRoleSeesOutboxCounts() throws Exception {
+    @Test
+    void adminRoleSeesOutboxCounts() throws Exception {
         when(outbox.countByStatus()).thenReturn(Map.of("PENDING", 2L, "COMPLETED", 5L));
 
         mvc.perform(get("/api/v1/admin/event-pipeline").with(user("admin").roles("ADMIN")))

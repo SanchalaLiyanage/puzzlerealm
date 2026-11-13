@@ -31,7 +31,11 @@ export function describeFeedback(exact: number, misplaced: number, codeLength: n
   if (exact === codeLength) return 'Code cracked!'
   if (exact === 0 && misplaced === 0) return 'None of these digits are in the code.'
   const parts: string[] = []
-  if (exact > 0) parts.push(`${exact} ${exact === 1 ? 'digit is' : 'digits are'} correct and in the right place`)
-  if (misplaced > 0) parts.push(`${misplaced} ${misplaced === 1 ? 'digit is' : 'digits are'} in the code but in the wrong place`)
+  if (exact > 0)
+    parts.push(`${exact} ${exact === 1 ? 'digit is' : 'digits are'} correct and in the right place`)
+  if (misplaced > 0)
+    parts.push(
+      `${misplaced} ${misplaced === 1 ? 'digit is' : 'digits are'} in the code but in the wrong place`,
+    )
   return `${parts.join(', ')}.`
 }
