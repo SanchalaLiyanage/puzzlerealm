@@ -18,6 +18,9 @@ import { GuessPanel } from '../components/GuessPanel'
 import { useCodebreakGame } from '../hooks/useCodebreakGame'
 import { difficultyOptions } from '../types'
 
+//What does this page do?
+// “It is the presentation layer for the Codebreak game. It reads the session ID, uses a custom hook to obtain game state, and displays the appropriate components for playing, recovery or the result.”
+
 export function CodebreakPage() {
   const { sessionId } = useParams<{ sessionId: string }>()
   if (!sessionId) return <NotFound />
@@ -42,6 +45,8 @@ function NotFound() {
 }
 
 function CodebreakGame({ sessionId }: { sessionId: string }) {
+
+//Reads the session ID from the URL.
   const { session, round, history, phase, remainingMs, submit, timeout, retryTimeout, refresh } =
     useCodebreakGame(sessionId)
   const startGame = useStartGame()

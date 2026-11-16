@@ -96,6 +96,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BadCredentialsException("Invalid credentials");
         }
         try {
+        //UsernamePasswordAuthenticationToken is a Java object used by Spring Security.
             Authentication auth = manager
                     .authenticate(new UsernamePasswordAuthenticationToken(identifier, req.password()));
             sessions.onAuthentication(auth, request, response);

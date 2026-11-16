@@ -18,6 +18,7 @@ import { useWordScrambleGame } from '../hooks/useWordScrambleGame'
 import { wordScrambleDifficulties } from '../types'
 
 export function WordScramblePage() {
+//This extracts the session identifier from the route. The identifier tells the backend which game the player wants to access.
   const { sessionId } = useParams<{ sessionId: string }>()
   if (!sessionId) return <NotFound />
   return <WordScrambleGame key={sessionId} sessionId={sessionId} />

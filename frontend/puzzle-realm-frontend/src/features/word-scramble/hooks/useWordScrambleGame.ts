@@ -45,6 +45,7 @@ export function useWordScrambleGame(sessionId: string) {
     refresh,
   })
 
+//useMutation is used because submitting an answer changes server state.
   const submit = useMutation({
     mutationFn: (request: WordScrambleAnswerRequest) => wordScrambleApi.submit(sessionId, request),
     onSuccess: () => void refresh(),

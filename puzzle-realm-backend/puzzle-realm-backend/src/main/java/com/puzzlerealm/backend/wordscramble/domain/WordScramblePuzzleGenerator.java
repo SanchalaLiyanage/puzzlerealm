@@ -27,6 +27,8 @@ public class WordScramblePuzzleGenerator {
 
     public WordScramblePuzzle generate(Difficulty difficulty) {
         var tier = rules.forDifficulty(difficulty);
+        
+        //Selecting a word
         List<String> pool = dictionary.wordsWithLength(tier.minLength(), tier.maxLength());
         if (pool.isEmpty())
             throw new IllegalStateException("No words configured for " + difficulty);
@@ -40,6 +42,7 @@ public class WordScramblePuzzleGenerator {
         for (char c : answer.toCharArray())
             letters.add(c);
         for (int attempt = 0; attempt < SHUFFLE_ATTEMPTS; attempt++) {
+        //This is a Fisher–Yates-style shuffle.
             for (int i = letters.size() - 1; i > 0; i--)
                 Collections.swap(letters, i, random.nextInt(i + 1));
             String candidate = join(letters);

@@ -17,6 +17,8 @@ export function useCodebreakGame(sessionId: string) {
   const queryClient = useQueryClient()
 
   const session = useGameSession(sessionId)
+  
+  //Fetching the round
   const round = useQuery({
     queryKey: roundKey(sessionId),
     enabled: session.isSuccess,

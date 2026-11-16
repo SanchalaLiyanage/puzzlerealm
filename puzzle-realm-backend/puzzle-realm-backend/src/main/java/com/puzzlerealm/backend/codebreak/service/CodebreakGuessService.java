@@ -65,6 +65,8 @@ public class CodebreakGuessService {
                 request.requestId());
         if (existing.isPresent())
             return response(existing.get(), round, session);
+            
+            //If the deadline is reached, the backend processes the expiry and rejects the new guess.
         if (round.getStatus() == GameRoundStatus.ACTIVE && !clock.instant().isBefore(round.getDeadlineAt())) {
             failures.expire(sessionId, playerId);
             throw new InvalidGameStateException("Round has expired");

@@ -58,6 +58,8 @@ public class SecurityConfig {
             ObjectProvider<ClientRegistrationRepository> oauthClients,
             @Value("${app.security.session-cookie-secure:${SESSION_COOKIE_SECURE:false}}") boolean secureCookie)
             throws Exception {
+            
+            //Spring Security generates and manages the CSRF token through this repository.
         CookieCsrfTokenRepository csrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrf.setCookieCustomizer(cookie -> cookie.sameSite("Lax").secure(secureCookie));
         CsrfTokenRequestAttributeHandler csrfRequestHandler = new CsrfTokenRequestAttributeHandler();

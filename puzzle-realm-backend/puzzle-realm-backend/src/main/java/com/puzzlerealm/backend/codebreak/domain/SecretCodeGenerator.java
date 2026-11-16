@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class SecretCodeGenerator {
+//Why use SecureRandom?
+// “It provides a stronger source of randomness than ordinary predictable pseudorandom usage, making the generated secret harder to predict.”
     private final SecureRandom random = new SecureRandom();
 
     public String generate(int n) {
