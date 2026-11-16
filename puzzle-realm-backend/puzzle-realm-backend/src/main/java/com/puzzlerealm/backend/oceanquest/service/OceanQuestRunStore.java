@@ -107,7 +107,7 @@ public class OceanQuestRunStore {
             return current;
         MissionDefinition mission = properties.mission(run.getMissionCode());
         Instant now = clock.instant();
-        OceanQuestChallenge challenge = new OceanQuestChallenge(run.getId(), run.getFinishedChallenges(),
+        OceanQuestChallenge challenge = new OceanQuestChallenge(run.getId(), run.getPlayerId(), run.getFinishedChallenges(),
                 puzzle.questionImage().toString(),
                 puzzle.fishCount(), puzzle.chestCount(), mission.maxAttempts(), now,
                 now.plusSeconds(mission.secondsPerChallenge()));

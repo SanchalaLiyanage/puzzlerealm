@@ -12,10 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.puzzlerealm.backend.auth.dto.LoginRequest;
 import com.puzzlerealm.backend.auth.dto.RegisterRequest;
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.event.model.IdentityEvents.UserRegisteredEvent;
 import java.time.Clock;
 import java.time.Instant;
@@ -29,13 +27,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 
 class AuthServiceImplTest {
-    private final UserRepository users = mock(UserRepository.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final AuthenticationManager manager = mock(AuthenticationManager.class);
     private final LoginAttemptService attempts = mock(LoginAttemptService.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final AuthServiceImpl service = new AuthServiceImpl(users, profiles, encoder,
+    private final AuthServiceImpl service = new AuthServiceImpl(players, encoder,
             Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), manager, mock(SessionAuthenticationStrategy.class),
             attempts, events);
 
@@ -45,12 +42,12 @@ class AuthServiceImplTest {
 
     @Test
     void duplicateEmailAndDuplicateUsernameGiveTheSameAnswer() {
-        when(users.existsByEmail("alice@example.com")).thenReturn(true);
+        when(players.existsByEmail("alice@example.com")).thenReturn(true);
         String emailClash = assertThrows(IllegalArgumentException.class, () -> service.register(request()))
                 .getMessage();
 
-        when(users.existsByEmail("alice@example.com")).thenReturn(false);
-        when(users.existsByUsername("alice")).thenReturn(true);
+        when(players.existsByEmail("alice@example.com")).thenReturn(false);
+        when(players.existsByUsername("alice")).thenReturn(true);
         String usernameClash = assertThrows(IllegalArgumentException.class, () -> service.register(request()))
                 .getMessage();
 
@@ -61,8 +58,7 @@ class AuthServiceImplTest {
     @Test
     void successfulRegistrationPublishesIdentityEventWithoutSecrets() {
         when(encoder.encode("a-very-long-password")).thenReturn("hashed");
-        when(users.saveAndFlush(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        when(profiles.save(any(PlayerProfile.class))).thenAnswer(i -> i.getArgument(0));
+        when(players.saveAndFlush(any(Player.class))).thenAnswer(i -> i.getArgument(0));
 
         service.register(request());
 

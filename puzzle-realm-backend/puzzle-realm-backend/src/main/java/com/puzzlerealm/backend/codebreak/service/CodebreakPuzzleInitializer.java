@@ -1,7 +1,7 @@
 package com.puzzlerealm.backend.codebreak.service;
 
 import com.puzzlerealm.backend.codebreak.domain.SecretCodeGenerator;
-import com.puzzlerealm.backend.codebreak.entity.CodebreakPuzzle;
+import com.puzzlerealm.backend.codebreak.domain.CodebreakPuzzle;
 import com.puzzlerealm.backend.codebreak.repository.CodebreakPuzzleRepository;
 import com.puzzlerealm.backend.game.domain.Difficulty;
 import com.puzzlerealm.backend.game.domain.GameType;
@@ -33,6 +33,6 @@ public class CodebreakPuzzleInitializer implements GamePuzzleInitializer {
         if (repository.existsByGameRoundId(round.getId()))
             throw new IllegalStateException("Puzzle already initialized");
         int length = difficulty == Difficulty.EASY ? 3 : difficulty == Difficulty.MEDIUM ? 4 : 5;
-        repository.save(new CodebreakPuzzle(round.getId(), generator.generate(length), clock.instant()));
+        repository.save(round.getId(), new CodebreakPuzzle(generator.generate(length), clock.instant()));
     }
 }

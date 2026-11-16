@@ -1,6 +1,6 @@
 package com.puzzlerealm.backend.oceanquest.service;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.fishgame.client.FishGameApiClient;
 import com.puzzlerealm.backend.oceanquest.dto.OceanQuestDtos.RunResponse;
@@ -21,15 +21,15 @@ public class OceanQuestService {
     private final OceanQuestRunStore store;
     private final OceanQuestViews views;
     private final FishGameApiClient fishApi;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
 
     public OceanQuestService(OceanQuestRunStore store, OceanQuestViews views, FishGameApiClient fishApi,
-            PlayerProfileRepository profiles, CurrentUserProvider current) {
+            PlayerRepository players, CurrentUserProvider current) {
         this.store = store;
         this.views = views;
         this.fishApi = fishApi;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
     }
 
@@ -74,7 +74,7 @@ public class OceanQuestService {
     }
 
     UUID playerId() {
-        return profiles.findByUserId(current.userId())
+        return players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found")).getId();
     }
 }

@@ -1,7 +1,8 @@
 package com.puzzlerealm.backend.codebreak.service;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.codebreak.domain.CodebreakGuessEvaluation;
+import com.puzzlerealm.backend.codebreak.domain.CodebreakPuzzle;
 import com.puzzlerealm.backend.codebreak.domain.CodebreakGuessEvaluator;
 import com.puzzlerealm.backend.codebreak.dto.*;
 import com.puzzlerealm.backend.codebreak.entity.*;
@@ -26,7 +27,7 @@ public class CodebreakGuessService {
     private final GameRoundRepository rounds;
     private final CodebreakPuzzleRepository puzzles;
     private final CodebreakGuessRepository guesses;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
     private final RoundFailureService failures;
     private final Clock clock;
@@ -37,14 +38,14 @@ public class CodebreakGuessService {
 
     public CodebreakGuessService(GameSessionRepository sessions, GameRoundRepository rounds,
             CodebreakPuzzleRepository puzzles, CodebreakGuessRepository guesses,
-            PlayerProfileRepository profiles, CurrentUserProvider current, RoundFailureService failures,
+            PlayerRepository players, CurrentUserProvider current, RoundFailureService failures,
             Clock clock, CodebreakScoringService scoring, DifficultyRuleBook rules,
             ApplicationEventPublisher events) {
         this.sessions = sessions;
         this.rounds = rounds;
         this.puzzles = puzzles;
         this.guesses = guesses;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
         this.failures = failures;
         this.clock = clock;
@@ -81,15 +82,16 @@ public class CodebreakGuessService {
             throw new InvalidGameStateException("Maximum attempts reached");
         CodebreakGuessEvaluation evaluation = evaluator.evaluate(puzzle.getSecretCode(), request.guess());
         round.recordAttempt();
+        boolean solved = evaluation.exactMatches() == puzzle.getCodeLength();
         CodebreakGuess saved = guesses.save(
                 new CodebreakGuess(round, request.requestId(), request.guess(), evaluation.exactMatches(),
-                        evaluation.misplacedMatches(), round.getAttemptsUsed(), clock.instant()));
-        if (evaluation.exactMatches() == puzzle.getCodeLength()) {
+                        evaluation.misplacedMatches(), round.getAttemptsUsed(), solved, clock.instant()));
+        if (solved) {
             var now = clock.instant();
             var score = scoring.score(session.getDifficulty(), round.getAttemptsUsed(), maxAttempts,
                     round.getDeadlineAt(), now);
             round.recordScore(score.baseScore(), score.attemptBonus(), score.timeBonus());
-            profiles.findByUserId(current.userId()).ifPresent(p -> p.awardExperience(score.total(), now));
+            players.findByUserId(current.userId()).ifPresent(p -> p.awardExperience(score.total(), now));
             session.awardScore(score.total());
             round.solve(now);
             session.complete();
@@ -141,7 +143,7 @@ public class CodebreakGuessService {
     }
 
     private UUID playerId() {
-        return profiles.findByUserId(current.userId())
+        return players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found")).getId();
     }
 

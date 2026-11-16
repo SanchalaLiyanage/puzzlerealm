@@ -1,6 +1,7 @@
 package com.puzzlerealm.backend.oceanquest.entity;
 
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
+import com.puzzlerealm.backend.common.persistence.Challenge;
 import com.puzzlerealm.backend.oceanquest.domain.ChallengeStatus;
 import jakarta.persistence.*;
 import java.time.Instant;
@@ -8,30 +9,30 @@ import java.util.UUID;
 
 /** One Fish API picture. The expected counts never leave the server until the challenge is closed. */
 @Entity
-@Table(name = "ocean_quest_challenges")
-public class OceanQuestChallenge {
-    @Id
-    private UUID id;
-    @Column(name = "run_id", nullable = false)
+@DiscriminatorValue("OCEAN_QUEST")
+public class OceanQuestChallenge extends Challenge {
+    @Column(name = "run_id", updatable = false)
     private UUID runId;
-    @Column(nullable = false)
-    private int position;
-    @Column(name = "image_url", nullable = false, length = 2048)
+    @Column(name = "player_id", updatable = false)
+    private UUID playerId;
+    @Column
+    private Integer position;
+    @Column(name = "image_url", length = 2048)
     private String imageUrl;
-    @Column(name = "expected_fish_count", nullable = false)
+    @Column(name = "expected_fish_count")
     private int expectedFishCount;
-    @Column(name = "expected_chest_count", nullable = false)
+    @Column(name = "expected_chest_count")
     private int expectedChestCount;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ChallengeStatus status;
     @Column(name = "attempts_used", nullable = false)
     private int attemptsUsed;
-    @Column(name = "max_attempts", nullable = false)
+    @Column(name = "max_attempts")
     private int maxAttempts;
-    @Column(name = "issued_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant issuedAt;
-    @Column(name = "deadline_at", nullable = false)
+    @Column(name = "deadline_at")
     private Instant deadlineAt;
     @Column(name = "closed_at")
     private Instant closedAt;
@@ -41,12 +42,13 @@ public class OceanQuestChallenge {
     protected OceanQuestChallenge() {
     }
 
-    public OceanQuestChallenge(UUID runId, int position, String imageUrl, int fish, int chest,
+    public OceanQuestChallenge(UUID runId, UUID playerId, int position, String imageUrl, int fish, int chest,
             int maxAttempts, Instant issuedAt, Instant deadlineAt) {
         if (fish < 0 || chest < 0 || !deadlineAt.isAfter(issuedAt))
             throw new IllegalArgumentException("Invalid Ocean Quest challenge");
         this.id = UUID.randomUUID();
         this.runId = runId;
+        this.playerId = playerId;
         this.position = position;
         this.imageUrl = imageUrl;
         this.expectedFishCount = fish;
@@ -83,12 +85,12 @@ public class OceanQuestChallenge {
         closedAt = now;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
     public UUID getRunId() {
         return runId;
+    }
+
+    public UUID getPlayerId() {
+        return playerId;
     }
 
     public int getPosition() {

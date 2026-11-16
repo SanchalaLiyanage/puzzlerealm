@@ -10,9 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.event.model.RoundFailedEvent;
 import com.puzzlerealm.backend.event.outbox.DomainEventOutboxService;
@@ -49,7 +48,7 @@ class WordScrambleRescueOutcomeTest {
 
     private final FishRescueChallengeRepository challenges = mock(FishRescueChallengeRepository.class);
     private final FishRescueAttemptRepository attempts = mock(FishRescueAttemptRepository.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
     private final CurrentUserProvider current = mock(CurrentUserProvider.class);
     private final GameSessionRepository sessions = mock(GameSessionRepository.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
@@ -57,13 +56,13 @@ class WordScrambleRescueOutcomeTest {
     private final UUID userId = UUID.randomUUID();
     private final UUID challengeId = UUID.randomUUID();
 
-    private PlayerProfile player;
+    private Player player;
     private GameSession session;
     private GameRound round;
     private FishRescueChallenge challenge;
 
     private FishRescueChallengeService service(Instant now) {
-        return new FishRescueChallengeService(challenges, attempts, profiles, current,
+        return new FishRescueChallengeService(challenges, attempts, players, current,
                 mock(FishGameApiClient.class), mock(FishRescueReservationService.class),
                 mock(FishRescueChallengeFinalizationService.class), sessions,
                 new RecoveryRewardProperties(null, null, null, null, null), events, outbox,
@@ -72,7 +71,7 @@ class WordScrambleRescueOutcomeTest {
 
     @BeforeEach
     void setUp() {
-        player = new PlayerProfile(new User("p@example.test", "player", "hash", T0), T0);
+        player = new Player("p@example.test", "player", "hash", T0);
         session = new GameSession(player.getId(), GameType.WORD_SCRAMBLE, Difficulty.MEDIUM, T0,
                 T0.plusSeconds(90));
         round = new GameRound(session.getId(), 1);
@@ -84,7 +83,7 @@ class WordScrambleRescueOutcomeTest {
         challenge = new FishRescueChallenge(player, session, round, "https://example.test/fish.png", 4, 7,
                 T0.plusSeconds(90), T0.plusSeconds(150));
         when(current.userId()).thenReturn(userId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(player));
+        when(players.findByUserId(userId)).thenReturn(Optional.of(player));
         when(challenges.findByIdAndPlayerIdForUpdate(challengeId, player.getId()))
                 .thenReturn(Optional.of(challenge));
         when(attempts.findByChallengeIdAndRequestId(any(), any())).thenReturn(Optional.empty());

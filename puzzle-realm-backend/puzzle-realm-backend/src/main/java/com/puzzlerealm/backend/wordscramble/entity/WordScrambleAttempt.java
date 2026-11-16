@@ -1,68 +1,26 @@
 package com.puzzlerealm.backend.wordscramble.entity;
 
+import com.puzzlerealm.backend.common.persistence.Attempt;
 import com.puzzlerealm.backend.game.entity.GameRound;
-import jakarta.persistence.*;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
+/** A submitted Word Scramble answer: an {@code attempts} row with kind WORD_SCRAMBLE. */
 @Entity
-@Table(name = "word_scramble_attempts", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_word_scramble_attempt_round_request", columnNames = { "round_id",
-                "request_id" }),
-        @UniqueConstraint(name = "uk_word_scramble_attempt_round_number", columnNames = { "round_id",
-                "attempt_number" }) })
-public class WordScrambleAttempt {
-    @Id
-    private UUID id;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "round_id", nullable = false)
-    private GameRound round;
-    @Column(name = "request_id", nullable = false)
-    private UUID requestId;
-    @Column(name = "submitted_answer", nullable = false)
-    private String submittedAnswer;
-    @Column(nullable = false)
-    private boolean correct;
-    @Column(nullable = false)
-    private int attemptNumber;
-    @Column(nullable = false)
-    private Instant createdAt;
-
+@DiscriminatorValue("WORD_SCRAMBLE")
+public class WordScrambleAttempt extends Attempt {
     protected WordScrambleAttempt() {
     }
 
     public WordScrambleAttempt(GameRound round, UUID requestId, String answer, boolean correct, int number,
             Instant at) {
-        id = UUID.randomUUID();
-        this.round = round;
-        this.requestId = requestId;
-        submittedAnswer = answer;
-        this.correct = correct;
-        attemptNumber = number;
-        createdAt = at;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getRequestId() {
-        return requestId;
+        super(round.getId(), null, requestId, number, correct, Map.of("answer", answer), at);
     }
 
     public String getSubmittedAnswer() {
-        return submittedAnswer;
-    }
-
-    public boolean isCorrect() {
-        return correct;
-    }
-
-    public int getAttemptNumber() {
-        return attemptNumber;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
+        return text("answer");
     }
 }

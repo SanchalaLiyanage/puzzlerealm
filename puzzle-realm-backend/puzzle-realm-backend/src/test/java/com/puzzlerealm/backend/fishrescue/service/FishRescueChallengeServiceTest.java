@@ -9,9 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.fishgame.client.FishGameApiClient;
 import com.puzzlerealm.backend.fishgame.domain.FishGamePuzzle;
@@ -44,7 +43,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 class FishRescueChallengeServiceTest {
     private final FishRescueChallengeRepository challenges = mock(FishRescueChallengeRepository.class);
     private final FishRescueAttemptRepository attempts = mock(FishRescueAttemptRepository.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
     private final CurrentUserProvider current = mock(CurrentUserProvider.class);
     private final FishGameApiClient api = mock(FishGameApiClient.class);
     private final FishRescueReservationService reservations = mock(FishRescueReservationService.class);
@@ -56,7 +55,7 @@ class FishRescueChallengeServiceTest {
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final DomainEventOutboxService outbox = mock(DomainEventOutboxService.class);
     private final FishRescueChallengeService service = new FishRescueChallengeService(challenges, attempts,
-            profiles, current,
+            players, current,
             api, reservations, finalization, sessions, rewards, events, outbox,
             Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
 
@@ -125,11 +124,10 @@ class FishRescueChallengeServiceTest {
         UUID userId = UUID.randomUUID();
         UUID challengeId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
-        PlayerProfile player = new PlayerProfile(
-                new User("player@example.test", "player", "hash", Instant.EPOCH), Instant.EPOCH);
+        Player player = new Player("player@example.test", "player", "hash", Instant.EPOCH);
         FishRescueChallenge challenge = activeChallenge(player, 4);
         when(current.userId()).thenReturn(userId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(player));
+        when(players.findByUserId(userId)).thenReturn(Optional.of(player));
         when(challenges.findByIdAndPlayerIdForUpdate(challengeId, player.getId()))
                 .thenReturn(Optional.of(challenge));
         when(attempts.findByChallengeIdAndRequestId(challengeId, requestId)).thenReturn(Optional.empty());
@@ -149,13 +147,12 @@ class FishRescueChallengeServiceTest {
         UUID userId = UUID.randomUUID();
         UUID challengeId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
-        PlayerProfile player = new PlayerProfile(
-                new User("player@example.test", "player", "hash", Instant.EPOCH), Instant.EPOCH);
+        Player player = new Player("player@example.test", "player", "hash", Instant.EPOCH);
         FishRescueChallenge challenge = activeChallenge(player, 4);
         FishRescueAttempt prior = new FishRescueAttempt(challenge, requestId, 4, true,
                 FishRescueChallengeStatus.COMPLETED, true, Instant.EPOCH.plusSeconds(60), Instant.EPOCH);
         when(current.userId()).thenReturn(userId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(player));
+        when(players.findByUserId(userId)).thenReturn(Optional.of(player));
         when(challenges.findByIdAndPlayerIdForUpdate(challengeId, player.getId()))
                 .thenReturn(Optional.of(challenge));
         when(attempts.findByChallengeIdAndRequestId(challengeId, requestId)).thenReturn(Optional.of(prior));
@@ -170,12 +167,11 @@ class FishRescueChallengeServiceTest {
         UUID userId = UUID.randomUUID();
         UUID challengeId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
-        PlayerProfile player = new PlayerProfile(
-                new User("player@example.test", "player", "hash", Instant.EPOCH), Instant.EPOCH);
+        Player player = new Player("player@example.test", "player", "hash", Instant.EPOCH);
         FishRescueChallenge challenge = activeChallenge(player, 4);
         challenge.complete(Instant.EPOCH.plusSeconds(1));
         when(current.userId()).thenReturn(userId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(player));
+        when(players.findByUserId(userId)).thenReturn(Optional.of(player));
         when(challenges.findByIdAndPlayerIdForUpdate(challengeId, player.getId()))
                 .thenReturn(Optional.of(challenge));
         when(attempts.findByChallengeIdAndRequestId(challengeId, requestId)).thenReturn(Optional.empty());
@@ -187,7 +183,7 @@ class FishRescueChallengeServiceTest {
         verify(attempts, never()).save(any());
     }
 
-    private FishRescueChallenge activeChallenge(PlayerProfile player, int expectedFish) {
+    private FishRescueChallenge activeChallenge(Player player, int expectedFish) {
         GameSession session = new GameSession(player.getId(), GameType.CODEBREAK, Difficulty.EASY,
                 Instant.EPOCH, Instant.EPOCH.plusSeconds(600));
         GameRound round = new GameRound(session.getId(), 1);

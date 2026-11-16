@@ -2,11 +2,9 @@ package com.puzzlerealm.backend.auth.service;
 
 import com.puzzlerealm.backend.auth.dto.SocialProfile;
 import com.puzzlerealm.backend.auth.entity.ExternalIdentity;
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
+import com.puzzlerealm.backend.auth.entity.Player;
 import com.puzzlerealm.backend.auth.repository.ExternalIdentityRepository;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.auth.service.SocialLoginException.Reason;
 import com.puzzlerealm.backend.event.model.IdentityEvents.UserLoggedInEvent;
 import com.puzzlerealm.backend.event.model.IdentityEvents.UserRegisteredEvent;
@@ -42,19 +40,17 @@ public class SocialLoginServiceImpl implements SocialLoginService {
 
     private final ObjectProvider<ClientRegistrationRepository> registrations;
     private final ExternalIdentityRepository identities;
-    private final UserRepository users;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final PasswordEncoder encoder;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
     public SocialLoginServiceImpl(ObjectProvider<ClientRegistrationRepository> registrations,
-            ExternalIdentityRepository identities, UserRepository users, PlayerProfileRepository profiles,
+            ExternalIdentityRepository identities, PlayerRepository players,
             PasswordEncoder encoder, Clock clock, ApplicationEventPublisher events) {
         this.registrations = registrations;
         this.identities = identities;
-        this.users = users;
-        this.profiles = profiles;
+        this.players = players;
         this.encoder = encoder;
         this.clock = clock;
         this.events = events;
@@ -76,18 +72,18 @@ public class SocialLoginServiceImpl implements SocialLoginService {
     @Transactional
     public AuthenticatedUser signIn(SocialProfile profile) {
         Instant now = clock.instant();
-        User user = identities.findByProviderAndSubject(profile.provider(), profile.subject())
-                .flatMap(link -> users.findById(link.getUserId()))
+        Player user = identities.findByProviderAndSubject(profile.provider(), profile.subject())
+                .flatMap(link -> players.findByUserId(link.getUserId()))
                 .orElseGet(() -> register(profile, now));
         if (!user.isEnabled()) {
             throw new SocialLoginException(Reason.ACCOUNT_DISABLED);
         }
-        events.publishEvent(new UserLoggedInEvent(UUID.randomUUID(), user.getId(), now));
-        return AuthenticatedUser.of(user.getId(), user.getEmail(), user.getPasswordHash(), user.isEnabled(),
+        events.publishEvent(new UserLoggedInEvent(UUID.randomUUID(), user.getUserId(), now));
+        return AuthenticatedUser.of(user.getUserId(), user.getEmail(), user.getPasswordHash(), user.isEnabled(),
                 user.getRole().name());
     }
 
-    private User register(SocialProfile profile, Instant now) {
+    private Player register(SocialProfile profile, Instant now) {
         if (profile.email() == null || profile.email().isBlank()) {
             throw new SocialLoginException(Reason.EMAIL_UNAVAILABLE);
         }
@@ -95,18 +91,18 @@ public class SocialLoginServiceImpl implements SocialLoginService {
             throw new SocialLoginException(Reason.EMAIL_UNVERIFIED);
         }
         String email = profile.email().trim().toLowerCase(Locale.ROOT);
-        if (email.length() > 254 || users.existsByEmail(email)) {
+        if (email.length() > 254 || players.existsByEmail(email)) {
             throw new SocialLoginException(Reason.EMAIL_IN_USE);
         }
         String username = availableUsername(profile.name(), email);
         // BCrypt rejects inputs over 72 bytes, so keep the random secret at 64 hex characters.
         String unusablePassword = encoder.encode(UUID.randomUUID().toString().replace("-", "")
                 + UUID.randomUUID().toString().replace("-", ""));
-        User user = users.saveAndFlush(new User(email, username, unusablePassword, now));
-        PlayerProfile player = profiles.save(new PlayerProfile(user, now));
-        identities.save(new ExternalIdentity(user.getId(), profile.provider(), profile.subject(), now));
-        events.publishEvent(new UserRegisteredEvent(UUID.randomUUID(), user.getId(), player.getId(), now));
-        return user;
+        Player player = players.saveAndFlush(new Player(email, username, unusablePassword, now));
+        identities.save(new ExternalIdentity(player.getUserId(), profile.provider(), profile.subject(), now));
+        events.publishEvent(
+                new UserRegisteredEvent(UUID.randomUUID(), player.getUserId(), player.getId(), now));
+        return player;
     }
 
     private String availableUsername(String name, String email) {
@@ -117,12 +113,12 @@ public class SocialLoginServiceImpl implements SocialLoginService {
         if (base.length() < 3) {
             base = "player";
         }
-        if (!users.existsByUsername(base)) {
+        if (!players.existsByUsername(base)) {
             return base;
         }
         for (int attempt = 0; attempt < 20; attempt++) {
             String candidate = base + "_" + (1000 + RANDOM.nextInt(9000));
-            if (!users.existsByUsername(candidate)) {
+            if (!players.existsByUsername(candidate)) {
                 return candidate;
             }
         }

@@ -1,7 +1,7 @@
 package com.puzzlerealm.backend.auth.service;
 
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.event.model.IdentityEvents.AccountLockedEvent;
 import java.time.Clock;
 import java.time.Duration;
@@ -22,16 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class LoginAttemptService {
-    private final UserRepository users;
+    private final PlayerRepository players;
     private final Clock clock;
     private final ApplicationEventPublisher events;
     private final int maxAttempts;
     private final Duration lockDuration;
 
-    public LoginAttemptService(UserRepository users, Clock clock, ApplicationEventPublisher events,
+    public LoginAttemptService(PlayerRepository players, Clock clock, ApplicationEventPublisher events,
             @Value("${app.security.lockout.max-attempts:5}") int maxAttempts,
             @Value("${app.security.lockout.duration:PT15M}") Duration lockDuration) {
-        this.users = users;
+        this.players = players;
         this.clock = clock;
         this.events = events;
         this.maxAttempts = Math.max(1, maxAttempts);
@@ -49,18 +49,18 @@ public class LoginAttemptService {
             var now = clock.instant();
             if (user.recordFailedLogin(now, maxAttempts, lockDuration)) {
                 events.publishEvent(
-                        new AccountLockedEvent(UUID.randomUUID(), user.getId(), user.getLockedUntil(), now));
+                        new AccountLockedEvent(UUID.randomUUID(), user.getUserId(), user.getLockedUntil(), now));
             }
         });
     }
 
     @Transactional
     public void onSuccess(UUID userId) {
-        users.findById(userId).ifPresent(u -> u.recordSuccessfulLogin(clock.instant()));
+        players.findByUserId(userId).ifPresent(u -> u.recordSuccessfulLogin(clock.instant()));
     }
 
-    private Optional<User> find(String identifier) {
+    private Optional<Player> find(String identifier) {
         String value = identifier.trim().toLowerCase(Locale.ROOT);
-        return users.findByEmail(value).or(() -> users.findByUsername(value));
+        return players.findByEmail(value).or(() -> players.findByUsername(value));
     }
 }

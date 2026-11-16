@@ -11,12 +11,20 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 
-/** A player's saved preferences. The player id is the primary key: there is at most one row per player. */
+/**
+ * A player's saved preferences: the settings columns of the player's row in {@code players}. The row always exists
+ * (the columns carry the defaults), so this entity is only ever loaded and updated, never inserted. A
+ * {@code null} {@link #getUpdatedAt()} means the player has never saved settings. {@link DynamicUpdate} keeps its
+ * writes to the settings columns, so it cannot overwrite the profile columns the auth module maintains.
+ */
 @Entity
-@Table(name = "player_settings")
+@Table(name = "players")
+@DynamicUpdate
 public class PlayerSettings {
     @Id
+    @Column(name = "id")
     private UUID playerId;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 8)
@@ -34,12 +42,13 @@ public class PlayerSettings {
     private boolean weeklyDigest;
     @Column(nullable = false)
     private boolean showOnLeaderboard;
-    @Column(nullable = false)
+    @Column(name = "settings_updated_at")
     private Instant updatedAt;
 
     protected PlayerSettings() {
     }
 
+    /** For tests and fixtures only: production rows are created with the player. */
     public PlayerSettings(UUID playerId, SettingsValues values, Instant now) {
         this.playerId = playerId;
         apply(values, now);

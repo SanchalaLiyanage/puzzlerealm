@@ -1,14 +1,12 @@
 package com.puzzlerealm.backend.fishrescue.service;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
-import com.puzzlerealm.backend.fishrescue.domain.FishRescueReservationStatus;
+import com.puzzlerealm.backend.fishrescue.domain.FishRescueChallengeStatus;
 import com.puzzlerealm.backend.fishrescue.entity.FishRescueChallenge;
-import com.puzzlerealm.backend.fishrescue.entity.FishRescueChallengeReservation;
 import com.puzzlerealm.backend.fishrescue.repository.FishRescueChallengeRepository;
-import com.puzzlerealm.backend.fishrescue.repository.FishRescueChallengeReservationRepository;
 import com.puzzlerealm.backend.game.domain.GameRoundStatus;
 import com.puzzlerealm.backend.game.domain.GameSessionStatus;
 import com.puzzlerealm.backend.game.domain.GameType;
@@ -27,24 +25,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FishRescueReservationService {
-    private final FishRescueChallengeReservationRepository reservations;
     private final FishRescueChallengeRepository challenges;
     private final GameSessionRepository sessions;
     private final GameRoundRepository rounds;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
     private final Clock clock;
     private final Duration leaseDuration;
 
-    public FishRescueReservationService(FishRescueChallengeReservationRepository reservations,
-            FishRescueChallengeRepository challenges, GameSessionRepository sessions,
-            GameRoundRepository rounds, PlayerProfileRepository profiles, CurrentUserProvider current,
+    public FishRescueReservationService(FishRescueChallengeRepository challenges, GameSessionRepository sessions,
+            GameRoundRepository rounds, PlayerRepository players, CurrentUserProvider current,
             Clock clock, @Value("${app.fish-rescue.reservation-lease:PT30S}") Duration leaseDuration) {
-        this.reservations = reservations;
         this.challenges = challenges;
         this.sessions = sessions;
         this.rounds = rounds;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
         this.clock = clock;
         if (leaseDuration.isNegative() || leaseDuration.isZero())
@@ -54,7 +49,7 @@ public class FishRescueReservationService {
 
     @Transactional
     public ReservationDecision reserve(UUID sessionId) {
-        PlayerProfile player = profiles.findByUserId(current.userId())
+        Player player = players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
         GameSession session = sessions.findByIdAndPlayerIdForUpdate(sessionId, player.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Game session was not found"));
@@ -62,35 +57,30 @@ public class FishRescueReservationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Round was not found"));
         validateEligibility(session, round);
 
-        FishRescueChallenge existingChallenge = challenges.findBySourceRoundId(round.getId()).orElse(null);
-        if (existingChallenge != null)
-            return ReservationDecision.existing(existingChallenge);
-
+        // One row per source round holds both the reservation and the challenge it becomes.
         Instant now = clock.instant();
-        FishRescueChallengeReservation reservation = reservations.findBySourceRoundIdForUpdate(round.getId())
-                .orElse(null);
-        if (reservation == null) {
-            reservation = new FishRescueChallengeReservation(session, round, player, now,
-                    now.plus(leaseDuration));
-            reservations.save(reservation);
-        } else if (reservation.getStatus() == FishRescueReservationStatus.COMPLETED) {
-            throw new InvalidGameStateException("Fish Rescue challenge has already been finalized");
-        } else if (reservation.getStatus() == FishRescueReservationStatus.RESERVED
-                && now.isBefore(reservation.getLeaseExpiresAt())) {
+        FishRescueChallenge row = challenges.findBySourceRoundIdForUpdate(round.getId()).orElse(null);
+        if (row == null) {
+            row = challenges.save(FishRescueChallenge.reserve(player, session, round, now,
+                    now.plus(leaseDuration)));
+        } else if (row.isIssued()) {
+            return ReservationDecision.existing(row);
+        } else if (row.getStatus() == FishRescueChallengeStatus.RESERVED
+                && now.isBefore(row.getLeaseExpiresAt())) {
             throw new InvalidGameStateException("Fish Rescue challenge creation is already in progress");
         } else {
-            reservation.reclaim(now, now.plus(leaseDuration));
+            row.reclaim(now, now.plus(leaseDuration));
         }
         return ReservationDecision.reserved(player.getId(), session.getId(), round.getId(),
-                reservation.getReservationToken());
+                row.getReservationToken());
     }
 
     @Transactional
     public void providerFailed(UUID sourceRoundId, UUID reservationToken, String failureCode) {
-        FishRescueChallengeReservation reservation = reservations.findBySourceRoundIdForUpdate(sourceRoundId)
+        FishRescueChallenge reservation = challenges.findBySourceRoundIdForUpdate(sourceRoundId)
                 .orElseThrow(() -> new ResourceNotFoundException("Fish Rescue reservation was not found"));
-        if (reservation.getStatus() == FishRescueReservationStatus.RESERVED
-                && reservation.getReservationToken().equals(reservationToken)) {
+        if (reservation.getStatus() == FishRescueChallengeStatus.RESERVED
+                && reservationToken.equals(reservation.getReservationToken())) {
             reservation.providerFailed(sanitizeFailureCode(failureCode), clock.instant());
         }
     }

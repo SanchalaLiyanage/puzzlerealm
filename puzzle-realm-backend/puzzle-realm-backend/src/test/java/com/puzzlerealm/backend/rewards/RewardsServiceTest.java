@@ -11,8 +11,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
+import com.puzzlerealm.backend.common.persistence.PlayerAchievementRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.event.outbox.DomainEventOutboxService;
 import com.puzzlerealm.backend.event.outbox.EventTypes;
@@ -22,11 +23,8 @@ import com.puzzlerealm.backend.rewards.domain.RewardAchievement;
 import com.puzzlerealm.backend.rewards.domain.RewardItem;
 import com.puzzlerealm.backend.rewards.dto.RewardsDtos.CatalogItem;
 import com.puzzlerealm.backend.rewards.dto.RewardsDtos.RewardsOverview;
-import com.puzzlerealm.backend.rewards.entity.RewardLedgerEntry;
-import com.puzzlerealm.backend.rewards.entity.RewardRedemption;
-import com.puzzlerealm.backend.rewards.repository.RewardAchievementUnlockRepository;
-import com.puzzlerealm.backend.rewards.repository.RewardLedgerRepository;
-import com.puzzlerealm.backend.rewards.repository.RewardRedemptionRepository;
+import com.puzzlerealm.backend.rewards.entity.PointLedgerEntry;
+import com.puzzlerealm.backend.rewards.repository.PointLedgerRepository;
 import com.puzzlerealm.backend.rewards.service.RewardAchievementService;
 import com.puzzlerealm.backend.rewards.service.RewardsService;
 import com.puzzlerealm.backend.security.CurrentUserProvider;
@@ -45,31 +43,32 @@ class RewardsServiceTest {
     private final UUID userId = UUID.randomUUID();
     private final UUID playerId = UUID.randomUUID();
     private final CurrentUserProvider current = mock(CurrentUserProvider.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
-    private final RewardLedgerRepository ledger = mock(RewardLedgerRepository.class);
-    private final RewardRedemptionRepository redemptions = mock(RewardRedemptionRepository.class);
-    private final RewardAchievementUnlockRepository unlocks = mock(RewardAchievementUnlockRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
+    private final PointLedgerRepository ledger = mock(PointLedgerRepository.class);
+    private final PlayerAchievementRepository unlocks = mock(PlayerAchievementRepository.class);
     private final RewardAchievementService achievements = mock(RewardAchievementService.class);
     private final DomainEventOutboxService outbox = mock(DomainEventOutboxService.class);
-    private final RewardsService service = new RewardsService(current, profiles, ledger, redemptions, unlocks,
+    private final RewardsService service = new RewardsService(current, players, ledger, unlocks,
             achievements, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
-    private final List<RewardRedemption> bought = new ArrayList<>();
+    /** The SPEND entries the service wrote: a redemption is one ledger row. */
+    private final List<PointLedgerEntry> bought = new ArrayList<>();
 
     RewardsServiceTest() {
-        PlayerProfile profile = mock(PlayerProfile.class);
-        when(profile.getId()).thenReturn(playerId);
+        Player player = mock(Player.class);
+        when(player.getId()).thenReturn(playerId);
         when(current.userId()).thenReturn(userId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(profiles.findByIdForUpdate(playerId)).thenReturn(Optional.of(profile));
-        when(redemptions.save(any())).thenAnswer(i -> {
-            RewardRedemption r = i.getArgument(0);
-            bought.add(r);
-            return r;
+        when(players.findByUserId(userId)).thenReturn(Optional.of(player));
+        when(players.findByIdForUpdate(playerId)).thenReturn(Optional.of(player));
+        when(ledger.save(any())).thenAnswer(i -> {
+            PointLedgerEntry e = i.getArgument(0);
+            bought.add(e);
+            return e;
         });
-        when(redemptions.findByPlayerIdOrderByRedeemedAtDesc(playerId)).thenAnswer(i -> List.copyOf(bought));
-        when(redemptions.countByPlayerIdAndItem(eq(playerId), any()))
-                .thenAnswer(i -> bought.stream().filter(r -> r.getItem() == i.getArgument(1)).count());
-        when(unlocks.findByPlayerId(playerId)).thenReturn(List.of());
+        when(ledger.findByPlayerIdAndTypeOrderByOccurredAtDesc(playerId, LedgerEntryType.SPEND))
+                .thenAnswer(i -> List.copyOf(bought));
+        when(ledger.countByPlayerIdAndTypeAndRewardCode(eq(playerId), eq(LedgerEntryType.SPEND), any()))
+                .thenAnswer(i -> bought.stream().filter(e -> e.getRewardCode().equals(i.getArgument(2))).count());
+        when(unlocks.findByPlayerIdAndCodeIn(eq(playerId), any())).thenReturn(List.of());
         when(achievements.statsFor(playerId)).thenReturn(new PlayerRewardStats(0, 0, 0, 0));
     }
 
@@ -106,7 +105,7 @@ class RewardsServiceTest {
         RewardsOverview overview = service.redeem("hint_pack");
 
         verify(ledger).save(org.mockito.ArgumentMatchers
-                .<RewardLedgerEntry>argThat(e -> e.getType() == LedgerEntryType.SPEND && e.getPoints() == 1000
+                .<PointLedgerEntry>argThat(e -> e.getType() == LedgerEntryType.SPEND && e.getPoints() == 1000
                         && e.getPlayerId().equals(playerId)));
         verify(outbox).record(eq(EventTypes.REWARD_REDEEMED), eq("Player"), eq(playerId), any());
         verify(achievements).evaluate(playerId);

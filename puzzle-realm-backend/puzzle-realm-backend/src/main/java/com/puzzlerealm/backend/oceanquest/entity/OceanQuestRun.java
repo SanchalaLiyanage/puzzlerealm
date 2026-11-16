@@ -34,8 +34,6 @@ public class OceanQuestRun {
     private Instant startedAt;
     @Column(name = "completed_at")
     private Instant completedAt;
-    @Column(name = "active_slot", length = 80)
-    private String activeSlot;
 
     protected OceanQuestRun() {
     }
@@ -47,7 +45,6 @@ public class OceanQuestRun {
         this.totalChallenges = totalChallenges;
         this.status = RunStatus.ACTIVE;
         this.startedAt = now;
-        this.activeSlot = playerId + ":" + missionCode;
     }
 
     public boolean isActive() {
@@ -72,7 +69,6 @@ public class OceanQuestRun {
         status = correctCount >= Math.ceil(totalChallenges * passAccuracy) ? RunStatus.PASSED
                 : RunStatus.FAILED;
         completedAt = now;
-        activeSlot = null;
         return true;
     }
 
@@ -81,7 +77,6 @@ public class OceanQuestRun {
             throw new InvalidGameStateException("Mission is not active");
         status = RunStatus.ABANDONED;
         completedAt = now;
-        activeSlot = null;
     }
 
     public double accuracy() {

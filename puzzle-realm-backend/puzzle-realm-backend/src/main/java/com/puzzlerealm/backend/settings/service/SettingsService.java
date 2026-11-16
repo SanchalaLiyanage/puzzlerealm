@@ -1,9 +1,7 @@
 package com.puzzlerealm.backend.settings.service;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.IncorrectPasswordException;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.event.model.SettingsEvents.PasswordChanged;
@@ -36,20 +34,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SettingsService {
     private final CurrentUserProvider current;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final PlayerSettingsRepository settings;
-    private final UserRepository users;
     private final PasswordEncoder encoder;
     private final DomainEventOutboxService outbox;
     private final Clock clock;
 
-    public SettingsService(CurrentUserProvider current, PlayerProfileRepository profiles,
-            PlayerSettingsRepository settings,
-            UserRepository users, PasswordEncoder encoder, DomainEventOutboxService outbox, Clock clock) {
+    public SettingsService(CurrentUserProvider current, PlayerRepository players,
+            PlayerSettingsRepository settings, PasswordEncoder encoder, DomainEventOutboxService outbox, Clock clock) {
         this.current = current;
-        this.profiles = profiles;
+        this.players = players;
         this.settings = settings;
-        this.users = users;
         this.encoder = encoder;
         this.outbox = outbox;
         this.clock = clock;
@@ -58,7 +53,7 @@ public class SettingsService {
     /** A player who never saved anything gets the defaults; no row is written by a read. */
     @Transactional(readOnly = true)
     public SettingsResponse get() {
-        UUID playerId = profile().getId();
+        UUID playerId = player().getId();
         return settings.findById(playerId).map(SettingsService::toResponse)
                 .orElseGet(() -> toResponse(SettingsValues.defaults(), null));
     }
@@ -84,7 +79,7 @@ public class SettingsService {
      */
     @Transactional
     public void changePassword(ChangePasswordRequest request) {
-        User user = users.findById(current.userId())
+        Player user = players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Account was not found"));
         if (!encoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new IncorrectPasswordException("Your current password is incorrect");
@@ -94,24 +89,21 @@ public class SettingsService {
         }
         Instant now = clock.instant();
         user.changePasswordHash(encoder.encode(request.newPassword()), now);
-        users.save(user);
-        outbox.record(EventTypes.PASSWORD_CHANGED, "User", user.getId(),
-                new PasswordChanged(user.getId(), profile().getId(), now));
+        players.save(user);
+        outbox.record(EventTypes.PASSWORD_CHANGED, "User", user.getUserId(),
+                new PasswordChanged(user.getUserId(), user.getId(), now));
     }
 
     private SettingsResponse save(SettingsValues next) {
-        PlayerProfile player = profile();
-        UUID playerId = player.getId();
-        profiles.findByIdForUpdate(playerId)
+        UUID playerId = player().getId();
+        players.findByIdForUpdate(playerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
         Instant now = clock.instant();
 
-        PlayerSettings row = settings.findById(playerId).orElse(null);
-        SettingsValues before = row == null ? SettingsValues.defaults() : row.values();
-        if (row == null)
-            row = new PlayerSettings(playerId, next, now);
-        else
-            row.apply(next, now);
+        PlayerSettings row = settings.findById(playerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
+        SettingsValues before = row.values();
+        row.apply(next, now);
         settings.save(row);
 
         List<String> changed = before.changedSections(next);
@@ -121,8 +113,8 @@ public class SettingsService {
         return toResponse(row);
     }
 
-    private PlayerProfile profile() {
-        return profiles.findByUserId(current.userId())
+    private Player player() {
+        return players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
     }
 

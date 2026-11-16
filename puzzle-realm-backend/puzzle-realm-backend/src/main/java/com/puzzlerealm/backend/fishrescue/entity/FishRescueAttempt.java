@@ -1,71 +1,53 @@
 package com.puzzlerealm.backend.fishrescue.entity;
 
+import com.puzzlerealm.backend.common.persistence.Attempt;
 import com.puzzlerealm.backend.fishrescue.domain.FishRescueChallengeStatus;
-import jakarta.persistence.*;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
+/** A fish-count answer to a Fish Rescue challenge: an {@code attempts} row with kind FISH_RESCUE. */
 @Entity
-@Table(name = "fish_rescue_attempts", uniqueConstraints = @UniqueConstraint(name = "uk_fish_rescue_attempt_request", columnNames = {
-        "challenge_id", "request_id" }))
-public class FishRescueAttempt {
-    @Id
-    private UUID id;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "challenge_id")
-    private FishRescueChallenge challenge;
-    @Column(name = "request_id")
-    private UUID requestId;
-    @Column(name = "submitted_fish_count")
-    private int submittedFishCount;
-    private boolean correct;
-    @Enumerated(EnumType.STRING)
-    @Column(name = "resulting_status")
-    private FishRescueChallengeStatus resultingStatus;
-    @Column(name = "recovery_granted")
-    private boolean recoveryGranted;
-    @Column(name = "new_deadline_at")
-    private Instant newDeadlineAt;
-    @Column(name = "created_at")
-    private Instant createdAt;
-
+@DiscriminatorValue("FISH_RESCUE")
+public class FishRescueAttempt extends Attempt {
     protected FishRescueAttempt() {
     }
 
-    public FishRescueAttempt(FishRescueChallenge c, UUID r, int f, boolean ok,
-            FishRescueChallengeStatus status, boolean granted, Instant deadline, Instant at) {
-        id = UUID.randomUUID();
-        challenge = c;
-        requestId = r;
-        submittedFishCount = f;
-        correct = ok;
-        resultingStatus = status;
-        recoveryGranted = granted;
-        newDeadlineAt = deadline;
-        createdAt = at;
+    /** The attempt number is the challenge's attempts-used counter, so call {@code recordAttempt()} first. */
+    public FishRescueAttempt(FishRescueChallenge challenge, UUID requestId, int fishCount, boolean correct,
+            FishRescueChallengeStatus resultingStatus, boolean recoveryGranted, Instant newDeadlineAt,
+            Instant createdAt) {
+        super(null, challenge.getId(), requestId, Math.max(1, challenge.getAttemptsUsed()), correct,
+                detail(fishCount, resultingStatus, recoveryGranted, newDeadlineAt), createdAt);
     }
 
-    public UUID getRequestId() {
-        return requestId;
+    private static Map<String, Object> detail(int fishCount, FishRescueChallengeStatus status, boolean granted,
+            Instant newDeadlineAt) {
+        Map<String, Object> detail = new HashMap<>();
+        detail.put("fishCount", fishCount);
+        detail.put("resultingStatus", status.name());
+        detail.put("recoveryGranted", granted);
+        detail.put("newDeadlineAt", newDeadlineAt == null ? null : newDeadlineAt.toString());
+        return detail;
     }
 
     public int getSubmittedFishCount() {
-        return submittedFishCount;
-    }
-
-    public boolean isCorrect() {
-        return correct;
+        return number("fishCount");
     }
 
     public FishRescueChallengeStatus getResultingStatus() {
-        return resultingStatus;
+        return FishRescueChallengeStatus.valueOf(text("resultingStatus"));
     }
 
     public boolean isRecoveryGranted() {
-        return recoveryGranted;
+        return Boolean.TRUE.equals(detail.get("recoveryGranted"));
     }
 
     public Instant getNewDeadlineAt() {
-        return newDeadlineAt;
+        String value = text("newDeadlineAt");
+        return value == null ? null : Instant.parse(value);
     }
 }

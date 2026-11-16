@@ -42,43 +42,25 @@ final class IntegrationFixtures {
         return v == null || v.isBlank() ? fallback : v;
     }
 
-    /** Deletes the users whose e-mail matches {@code emailPattern} together with all of their game data, in FK order. */
+    /** Deletes the players whose e-mail matches {@code emailPattern} together with all of their game data, in FK order. */
     static void purgeUsers(JdbcTemplate jdbc, String emailPattern) {
-        String users = "select id from users where email like '" + emailPattern + "'";
-        String players = "select id from player_profiles where user_id in (" + users + ")";
+        String players = "select id from players where email like '" + emailPattern + "'";
         String sessions = "select id from game_sessions where player_id in (" + players + ")";
         String rounds = "select id from game_rounds where game_session_id in (" + sessions + ")";
         String oqRuns = "select id from ocean_quest_runs where player_id in (" + players + ")";
-        jdbc.update(
-                "delete from processed_domain_events where event_id in (select id from domain_event_outbox where aggregate_id in ("
-                        + oqRuns + ") or aggregate_id in (" + players + "))");
-        jdbc.update("delete from domain_event_outbox where aggregate_id in (" + oqRuns
-                + ") or aggregate_id in (" + players + ")");
-        jdbc.update(
-                "delete from ocean_quest_attempts where challenge_id in (select id from ocean_quest_challenges where run_id in ("
-                        + oqRuns + "))");
-        jdbc.update("delete from ocean_quest_challenges where run_id in (" + oqRuns + ")");
+        String challenges = "select id from challenges where player_id in (" + players + ")";
+        jdbc.update("delete from domain_event_outbox where aggregate_id in (" + oqRuns + ") or aggregate_id in ("
+                + players + ") or aggregate_id in (" + sessions + ")");
+        jdbc.update("delete from attempts where challenge_id in (" + challenges + ") or round_id in (" + rounds + ")");
+        jdbc.update("delete from challenges where player_id in (" + players + ")");
         jdbc.update("delete from ocean_quest_runs where player_id in (" + players + ")");
-        jdbc.update("delete from ocean_quest_achievements where player_id in (" + players + ")");
-        jdbc.update(
-                "delete from processed_domain_events where event_id in (select id from domain_event_outbox where aggregate_id in ("
-                        + sessions + "))");
-        jdbc.update("delete from domain_event_outbox where aggregate_id in (" + sessions + ")");
-        jdbc.update(
-                "delete from fish_rescue_attempts where challenge_id in (select id from fish_rescue_challenges where game_session_id in ("
-                        + sessions + "))");
-        jdbc.update("delete from fish_rescue_challenges where game_session_id in (" + sessions + ")");
-        jdbc.update(
-                "delete from fish_rescue_challenge_reservations where game_session_id in (" + sessions + ")");
-        jdbc.update("delete from word_scramble_attempts where round_id in (" + rounds + ")");
-        jdbc.update("delete from word_scramble_puzzles where game_round_id in (" + rounds + ")");
-        jdbc.update(
-                "update game_sessions set recovery_source_round_id = null where id in (" + sessions + ")");
+        jdbc.update("delete from player_achievements where player_id in (" + players + ")");
+        jdbc.update("delete from point_ledger where player_id in (" + players + ")");
+        jdbc.update("update game_sessions set recovery_source_round_id = null where id in (" + sessions + ")");
         jdbc.update("delete from game_rounds where game_session_id in (" + sessions + ")");
         jdbc.update("delete from game_sessions where player_id in (" + players + ")");
-        jdbc.update("delete from player_game_statistics where player_id in (" + players + ")");
-        jdbc.update("delete from score_awards where player_id in (" + players + ")");
-        jdbc.update("delete from player_profiles where user_id in (" + users + ")");
-        jdbc.update("delete from users where email like '" + emailPattern + "'");
+        jdbc.update("delete from external_identities where user_id in (select user_id from players where email like '"
+                + emailPattern + "')");
+        jdbc.update("delete from players where email like '" + emailPattern + "'");
     }
 }

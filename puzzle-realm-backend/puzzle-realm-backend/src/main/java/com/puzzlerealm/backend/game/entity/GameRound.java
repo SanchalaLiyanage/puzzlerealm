@@ -4,7 +4,10 @@ import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.game.domain.GameRoundStatus;
 import jakarta.persistence.*;
 import java.time.*;
+import java.util.Map;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "game_rounds")
@@ -34,7 +37,16 @@ public class GameRound {
     private Integer baseScore;
     private Integer attemptBonus;
     private Integer timeBonus;
+    /** Derived by the database as base + attempt bonus + time bonus; the in-memory value mirrors it for this unit of work. */
+    @Column(insertable = false, updatable = false)
     private Integer earnedScore;
+    /**
+     * Server-side puzzle data (Codebreak secret code, Word Scramble answer). It is only reachable through the puzzle
+     * repositories of the owning game and is never copied into a DTO.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "puzzle", columnDefinition = "jsonb")
+    private Map<String, Object> puzzle;
     @Version
     private long version;
 
@@ -46,6 +58,18 @@ public class GameRound {
         gameSessionId = session;
         roundNumber = number;
         status = GameRoundStatus.PREPARING;
+    }
+
+    /** The raw puzzle document, or {@code null} while the round has none. For the game's puzzle repository only. */
+    public Map<String, Object> getPuzzle() {
+        return puzzle;
+    }
+
+    /** Stores the puzzle once; a round's puzzle never changes afterwards. */
+    public void attachPuzzle(Map<String, Object> document) {
+        if (puzzle != null)
+            throw new IllegalStateException("Puzzle already initialized");
+        puzzle = document;
     }
 
     public void activate(Instant now, Duration duration) {

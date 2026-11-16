@@ -1,6 +1,6 @@
 package com.puzzlerealm.backend.auth.service;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.security.CurrentUserProvider;
 import java.util.UUID;
@@ -15,16 +15,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class CurrentPlayer {
     private final CurrentUserProvider currentUser;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
 
-    public CurrentPlayer(CurrentUserProvider currentUser, PlayerProfileRepository profiles) {
+    public CurrentPlayer(CurrentUserProvider currentUser, PlayerRepository players) {
         this.currentUser = currentUser;
-        this.profiles = profiles;
+        this.players = players;
     }
 
     /** Player profile id of the authenticated account. */
     public UUID id() {
-        return profiles.findByUserId(currentUser.userId())
+        return players.findByUserId(currentUser.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"))
                 .getId();
     }

@@ -1,6 +1,6 @@
 package com.puzzlerealm.backend.fishrescue.service;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.fishgame.client.FishGameApiClient;
@@ -34,7 +34,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class FishRescueChallengeService {
     private final FishRescueChallengeRepository challenges;
     private final FishRescueAttemptRepository attempts;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
     private final FishGameApiClient api;
     private final FishRescueReservationService reservations;
@@ -47,13 +47,13 @@ public class FishRescueChallengeService {
 
     public FishRescueChallengeService(FishRescueChallengeRepository challenges,
             FishRescueAttemptRepository attempts,
-            PlayerProfileRepository profiles, CurrentUserProvider current, FishGameApiClient api,
+            PlayerRepository players, CurrentUserProvider current, FishGameApiClient api,
             FishRescueReservationService reservations, FishRescueChallengeFinalizationService finalization,
             GameSessionRepository sessions, RecoveryRewardProperties rewards,
             ApplicationEventPublisher events, DomainEventOutboxService outbox, Clock clock) {
         this.challenges = challenges;
         this.attempts = attempts;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
         this.api = api;
         this.reservations = reservations;
@@ -111,6 +111,7 @@ public class FishRescueChallengeService {
             endRecovery(challenge, expiredAt);
             throw new InvalidGameStateException("Challenge has expired");
         }
+        challenge.recordAttempt();
         boolean correct = challenge.getExpectedFishCount() == input.fishCount();
         var now = clock.instant();
         if (!correct) {
@@ -162,10 +163,11 @@ public class FishRescueChallengeService {
     }
 
     private FishRescueChallenge owned(UUID id, boolean lock) {
-        var player = profiles.findByUserId(current.userId())
+        var player = players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
         return (lock ? challenges.findByIdAndPlayerIdForUpdate(id, player.getId())
                 : challenges.findByIdAndPlayerId(id, player.getId()))
+                .filter(FishRescueChallenge::isIssued) // a reservation is not a challenge yet
                 .orElseThrow(() -> new ResourceNotFoundException("Challenge was not found"));
     }
 

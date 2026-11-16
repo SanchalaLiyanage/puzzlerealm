@@ -6,7 +6,7 @@ import com.puzzlerealm.backend.game.entity.GameRound;
 import com.puzzlerealm.backend.game.service.GamePuzzleInitializer;
 import com.puzzlerealm.backend.wordscramble.config.WordScrambleProperties;
 import com.puzzlerealm.backend.wordscramble.domain.WordScramblePuzzleGenerator;
-import com.puzzlerealm.backend.wordscramble.entity.WordScramblePuzzle;
+import com.puzzlerealm.backend.wordscramble.domain.WordScrambleRoundPuzzle;
 import com.puzzlerealm.backend.wordscramble.repository.WordScramblePuzzleRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -44,7 +44,7 @@ public class WordScramblePuzzleInitializer implements GamePuzzleInitializer {
         if (repository.existsByGameRoundId(round.getId()))
             throw new IllegalStateException("Puzzle already initialized");
         var puzzle = generator.generate(difficulty);
-        repository.save(new WordScramblePuzzle(round.getId(), puzzle.answer(), puzzle.scrambledLetters(),
+        repository.save(round.getId(), new WordScrambleRoundPuzzle(puzzle.answer(), puzzle.scrambledLetters(),
                 difficulty, clock.instant()));
     }
 }

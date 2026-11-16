@@ -3,10 +3,8 @@ package com.puzzlerealm.backend.auth.service;
 import com.puzzlerealm.backend.auth.dto.AuthResponse;
 import com.puzzlerealm.backend.auth.dto.LoginRequest;
 import com.puzzlerealm.backend.auth.dto.RegisterRequest;
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.event.model.IdentityEvents.UserLoggedInEvent;
 import com.puzzlerealm.backend.event.model.IdentityEvents.UserRegisteredEvent;
 import com.puzzlerealm.backend.security.AuthenticatedUser;
@@ -42,8 +40,7 @@ public class AuthServiceImpl implements AuthService {
     /** One message for every registration conflict, so the response does not reveal which field clashed. */
     static final String REGISTRATION_REJECTED = "Registration could not be completed. Check your details, or sign in if you already have an account.";
 
-    private final UserRepository users;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final PasswordEncoder encoder;
     private final Clock clock;
     private final AuthenticationManager manager;
@@ -52,13 +49,12 @@ public class AuthServiceImpl implements AuthService {
     private final ApplicationEventPublisher events;
     private final HttpSessionSecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
 
-    public AuthServiceImpl(UserRepository users, PlayerProfileRepository profiles, PasswordEncoder encoder,
+    public AuthServiceImpl(PlayerRepository players, PasswordEncoder encoder,
             Clock clock,
             AuthenticationManager manager, SessionAuthenticationStrategy sessions,
             LoginAttemptService attempts,
             ApplicationEventPublisher events) {
-        this.users = users;
-        this.profiles = profiles;
+        this.players = players;
         this.encoder = encoder;
         this.clock = clock;
         this.manager = manager;
@@ -72,16 +68,15 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse register(RegisterRequest req) {
         String email = normalise(req.email());
         String username = normalise(req.username());
-        if (users.existsByEmail(email) || users.existsByUsername(username)) {
+        if (players.existsByEmail(email) || players.existsByUsername(username)) {
             throw new IllegalArgumentException(REGISTRATION_REJECTED);
         }
         Instant now = clock.instant();
         try {
-            User user = users.saveAndFlush(new User(email, username, encoder.encode(req.password()), now));
-            PlayerProfile profile = profiles.save(new PlayerProfile(user, now));
+            Player player = players.saveAndFlush(new Player(email, username, encoder.encode(req.password()), now));
             events.publishEvent(
-                    new UserRegisteredEvent(UUID.randomUUID(), user.getId(), profile.getId(), now));
-            return response(user, profile);
+                    new UserRegisteredEvent(UUID.randomUUID(), player.getUserId(), player.getId(), now));
+            return response(player);
         } catch (DataIntegrityViolationException race) {
             // Two concurrent sign-ups with the same email or username: the unique constraint wins, same generic answer.
             throw new IllegalArgumentException(REGISTRATION_REJECTED);
@@ -107,9 +102,9 @@ public class AuthServiceImpl implements AuthService {
 
             AuthenticatedUser principal = (AuthenticatedUser) auth.getPrincipal();
             attempts.onSuccess(principal.id());
-            User user = users.findById(principal.id()).orElseThrow();
-            events.publishEvent(new UserLoggedInEvent(UUID.randomUUID(), user.getId(), clock.instant()));
-            return response(user, profile(user.getId()));
+            Player player = players.findByUserId(principal.id()).orElseThrow();
+            events.publishEvent(new UserLoggedInEvent(UUID.randomUUID(), player.getUserId(), clock.instant()));
+            return response(player);
         } catch (AuthenticationException ex) {
             attempts.onFailure(identifier);
             throw new BadCredentialsException("Invalid credentials");
@@ -119,9 +114,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse me() {
-        User user = users.findById(currentUserId())
-                .orElseThrow(() -> new UsernameNotFoundException("Account not found"));
-        return response(user, profile(user.getId()));
+        return response(players.findByUserId(currentUserId())
+                .orElseThrow(() -> new UsernameNotFoundException("Account not found")));
     }
 
     @Override
@@ -142,13 +136,8 @@ public class AuthServiceImpl implements AuthService {
                 .id();
     }
 
-    private PlayerProfile profile(UUID userId) {
-        return profiles.findByUserId(userId)
-                .orElseThrow(() -> new UsernameNotFoundException("Player profile not found"));
-    }
-
-    private AuthResponse response(User u, PlayerProfile p) {
-        return new AuthResponse(u.getId(), u.getUsername(), u.getEmail(), p.getId(), p.getDisplayName(),
-                u.getRole());
+    private AuthResponse response(Player p) {
+        return new AuthResponse(p.getUserId(), p.getUsername(), p.getEmail(), p.getId(), p.getDisplayName(),
+                p.getRole());
     }
 }

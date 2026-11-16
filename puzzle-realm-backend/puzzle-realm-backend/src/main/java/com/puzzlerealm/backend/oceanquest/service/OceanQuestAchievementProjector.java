@@ -8,10 +8,9 @@ import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher.DispatchedDoma
 import com.puzzlerealm.backend.event.outbox.DomainEventOutboxService;
 import com.puzzlerealm.backend.event.outbox.EventTypes;
 import com.puzzlerealm.backend.oceanquest.domain.OceanQuestAchievement;
-import com.puzzlerealm.backend.oceanquest.entity.OceanQuestAchievementUnlock;
-import com.puzzlerealm.backend.oceanquest.repository.OceanQuestAchievementRepository;
-import com.puzzlerealm.backend.statistics.entity.ProcessedDomainEvent;
-import com.puzzlerealm.backend.statistics.repository.ProcessedDomainEventRepository;
+import com.puzzlerealm.backend.common.persistence.PlayerAchievement;
+import com.puzzlerealm.backend.common.persistence.PlayerAchievementRepository;
+import com.puzzlerealm.backend.event.outbox.ConsumedEvents;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.context.event.EventListener;
@@ -26,16 +25,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class OceanQuestAchievementProjector {
     static final String CONSUMER = "ocean-quest-achievements";
 
-    private final ProcessedDomainEventRepository processed;
-    private final OceanQuestAchievementRepository achievements;
+    private final ConsumedEvents consumed;
+    private final PlayerAchievementRepository achievements;
     private final DomainEventOutboxService outbox;
     private final ObjectMapper json;
     private final Clock clock;
 
-    public OceanQuestAchievementProjector(ProcessedDomainEventRepository processed,
-            OceanQuestAchievementRepository achievements,
+    public OceanQuestAchievementProjector(ConsumedEvents consumed,
+            PlayerAchievementRepository achievements,
             DomainEventOutboxService outbox, ObjectMapper json, Clock clock) {
-        this.processed = processed;
+        this.consumed = consumed;
         this.achievements = achievements;
         this.outbox = outbox;
         this.json = json;
@@ -50,7 +49,7 @@ public class OceanQuestAchievementProjector {
         boolean mission = EventTypes.OCEAN_QUEST_MISSION_COMPLETED.equals(type);
         if (!solved && !mission)
             return;
-        if (processed.existsByConsumerAndEventId(CONSUMER, event.eventId()))
+        if (consumed.isConsumed(CONSUMER, event.eventId()))
             return;
         JsonNode payload = parse(event);
         UUID player = UUID.fromString(payload.required("playerId").asText());
@@ -73,14 +72,14 @@ public class OceanQuestAchievementProjector {
             if (payload.path("perfect").asBoolean())
                 unlock(player, OceanQuestAchievement.FLAWLESS_DIVE);
         }
-        processed.save(new ProcessedDomainEvent(CONSUMER, event.eventId(), clock.instant()));
+        consumed.markConsumed(CONSUMER, event.eventId(), clock.instant());
     }
 
     private void unlock(UUID player, OceanQuestAchievement achievement) {
         if (achievements.existsByPlayerIdAndCode(player, achievement.name()))
             return;
         var now = clock.instant();
-        achievements.save(new OceanQuestAchievementUnlock(player, achievement.name(), now));
+        achievements.save(new PlayerAchievement(player, achievement.name(), now));
         outbox.record(EventTypes.OCEAN_QUEST_ACHIEVEMENT_UNLOCKED, "Player", player,
                 new AchievementUnlocked(UUID.randomUUID(), player, achievement.name(), now));
     }

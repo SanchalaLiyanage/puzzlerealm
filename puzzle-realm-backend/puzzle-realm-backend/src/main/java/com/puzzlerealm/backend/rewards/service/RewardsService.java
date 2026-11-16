@@ -1,12 +1,16 @@
 package com.puzzlerealm.backend.rewards.service;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.event.model.RewardEvents.Redeemed;
 import com.puzzlerealm.backend.event.outbox.DomainEventOutboxService;
 import com.puzzlerealm.backend.event.outbox.EventTypes;
+import com.puzzlerealm.backend.common.persistence.PlayerAchievement;
+import com.puzzlerealm.backend.common.persistence.PlayerAchievementRepository;
+import com.puzzlerealm.backend.rewards.entity.PointLedgerEntry;
+import com.puzzlerealm.backend.rewards.repository.PointLedgerRepository;
 import com.puzzlerealm.backend.rewards.domain.LedgerEntryType;
 import com.puzzlerealm.backend.rewards.domain.PlayerRewardStats;
 import com.puzzlerealm.backend.rewards.domain.RewardAchievement;
@@ -17,12 +21,6 @@ import com.puzzlerealm.backend.rewards.dto.RewardsDtos.NextReward;
 import com.puzzlerealm.backend.rewards.dto.RewardsDtos.Redemption;
 import com.puzzlerealm.backend.rewards.dto.RewardsDtos.RewardsOverview;
 import com.puzzlerealm.backend.rewards.dto.RewardsDtos.Summary;
-import com.puzzlerealm.backend.rewards.entity.RewardAchievementUnlock;
-import com.puzzlerealm.backend.rewards.entity.RewardLedgerEntry;
-import com.puzzlerealm.backend.rewards.entity.RewardRedemption;
-import com.puzzlerealm.backend.rewards.repository.RewardAchievementUnlockRepository;
-import com.puzzlerealm.backend.rewards.repository.RewardLedgerRepository;
-import com.puzzlerealm.backend.rewards.repository.RewardRedemptionRepository;
 import com.puzzlerealm.backend.security.CurrentUserProvider;
 import java.time.Clock;
 import java.time.Instant;
@@ -42,26 +40,22 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class RewardsService {
-    static final String REDEMPTION_SOURCE = "REDEMPTION";
 
     private final CurrentUserProvider current;
-    private final PlayerProfileRepository profiles;
-    private final RewardLedgerRepository ledger;
-    private final RewardRedemptionRepository redemptions;
-    private final RewardAchievementUnlockRepository unlocks;
+    private final PlayerRepository players;
+    private final PointLedgerRepository ledger;
+    private final PlayerAchievementRepository unlocks;
     private final RewardAchievementService achievements;
     private final DomainEventOutboxService outbox;
     private final Clock clock;
 
-    public RewardsService(CurrentUserProvider current, PlayerProfileRepository profiles,
-            RewardLedgerRepository ledger,
-            RewardRedemptionRepository redemptions, RewardAchievementUnlockRepository unlocks,
+    public RewardsService(CurrentUserProvider current, PlayerRepository players,
+            PointLedgerRepository ledger, PlayerAchievementRepository unlocks,
             RewardAchievementService achievements,
             DomainEventOutboxService outbox, Clock clock) {
         this.current = current;
-        this.profiles = profiles;
+        this.players = players;
         this.ledger = ledger;
-        this.redemptions = redemptions;
         this.unlocks = unlocks;
         this.achievements = achievements;
         this.outbox = outbox;
@@ -81,10 +75,10 @@ public class RewardsService {
     public RewardsOverview redeem(String rewardCode) {
         RewardItem item = RewardItem.fromCode(rewardCode);
         UUID playerId = profile().getId();
-        profiles.findByIdForUpdate(playerId)
+        players.findByIdForUpdate(playerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
 
-        int owned = (int) redemptions.countByPlayerIdAndItem(playerId, item);
+        int owned = (int) ledger.countByPlayerIdAndTypeAndRewardCode(playerId, LedgerEntryType.SPEND, item.name());
         if (item.limitPerPlayer() > 0 && owned >= item.limitPerPlayer()) {
             throw new InvalidGameStateException(item.title() + " is already in your collection");
         }
@@ -95,16 +89,15 @@ public class RewardsService {
         }
 
         Instant now = clock.instant();
-        RewardRedemption redemption = redemptions.save(new RewardRedemption(playerId, item, now));
-        ledger.save(RewardLedgerEntry.spent(playerId, REDEMPTION_SOURCE, item.cost(), now));
+        PointLedgerEntry redemption = ledger.save(PointLedgerEntry.redeemed(playerId, item, now));
         outbox.record(EventTypes.REWARD_REDEEMED, "Player", playerId,
                 new Redeemed(redemption.getId(), playerId, item.name(), item.cost(), now));
         achievements.evaluate(playerId);
         return buildOverview(playerId);
     }
 
-    private PlayerProfile profile() {
-        return profiles.findByUserId(current.userId())
+    private Player profile() {
+        return players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
     }
 
@@ -116,9 +109,10 @@ public class RewardsService {
     private RewardsOverview buildOverview(UUID playerId) {
         long earned = ledger.totalPoints(playerId, LedgerEntryType.EARN);
         long available = earned - ledger.totalPoints(playerId, LedgerEntryType.SPEND);
-        List<RewardRedemption> bought = redemptions.findByPlayerIdOrderByRedeemedAtDesc(playerId);
+        List<PointLedgerEntry> bought = ledger.findByPlayerIdAndTypeOrderByOccurredAtDesc(playerId,
+                LedgerEntryType.SPEND);
         Map<RewardItem, Integer> ownedByItem = new EnumMap<>(RewardItem.class);
-        bought.forEach(r -> ownedByItem.merge(r.getItem(), 1, Integer::sum));
+        bought.forEach(r -> ownedByItem.merge(RewardItem.valueOf(r.getRewardCode()), 1, Integer::sum));
 
         List<CatalogItem> catalog = Arrays.stream(RewardItem.values()).map(item -> {
             int owned = ownedByItem.getOrDefault(item, 0);
@@ -129,8 +123,8 @@ public class RewardsService {
 
         PlayerRewardStats stats = achievements.statsFor(playerId);
         Map<RewardAchievement, Instant> unlockedAt = new EnumMap<>(RewardAchievement.class);
-        for (RewardAchievementUnlock unlock : unlocks.findByPlayerId(playerId))
-            unlockedAt.put(unlock.getCode(), unlock.getUnlockedAt());
+        for (PlayerAchievement unlock : unlocks.findByPlayerIdAndCodeIn(playerId, RewardAchievementService.CODES))
+            unlockedAt.put(RewardAchievement.valueOf(unlock.getCode()), unlock.getUnlockedAt());
         List<Achievement> achievementViews = Arrays.stream(RewardAchievement.values())
                 .map(a -> new Achievement(a.name(), a.title(), a.description(), a.icon(),
                         unlockedAt.containsKey(a), unlockedAt.get(a), a.progress(stats), a.target()))
@@ -139,8 +133,11 @@ public class RewardsService {
         Summary summary = new Summary(available, earned, bought.size(), unlockedAt.size(),
                 RewardAchievement.values().length, nextReward(available, ownedByItem).orElse(null));
         List<Redemption> history = bought.stream()
-                .map(r -> new Redemption(r.getId(), r.getItem().name(), r.getItem().title(),
-                        r.getItem().icon(), r.getCost(), r.getRedeemedAt()))
+                .map(r -> {
+                    RewardItem item = RewardItem.valueOf(r.getRewardCode());
+                    return new Redemption(r.getId(), item.name(), item.title(), item.icon(), r.getPoints(),
+                            r.getOccurredAt());
+                })
                 .toList();
         return new RewardsOverview(summary, catalog, history, achievementViews);
     }

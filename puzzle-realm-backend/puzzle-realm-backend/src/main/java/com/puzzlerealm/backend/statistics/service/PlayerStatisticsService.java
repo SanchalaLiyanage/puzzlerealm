@@ -1,6 +1,6 @@
 package com.puzzlerealm.backend.statistics.service;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.security.CurrentUserProvider;
 import com.puzzlerealm.backend.statistics.dto.PlayerStatisticsResponse;
@@ -15,20 +15,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PlayerStatisticsService {
     private final PlayerGameStatisticsRepository statistics;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
 
     public PlayerStatisticsService(PlayerGameStatisticsRepository statistics,
-            PlayerProfileRepository profiles, CurrentUserProvider current) {
+            PlayerRepository players, CurrentUserProvider current) {
         this.statistics = statistics;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
     }
 
     /** Owner is always the authenticated player; there is no player id in the request. */
     @Transactional(readOnly = true)
     public PlayerStatisticsResponse mine() {
-        var playerId = profiles.findByUserId(current.userId())
+        var playerId = players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found")).getId();
         List<PlayerGameStatistics> rows = statistics.findByPlayerId(playerId).stream()
                 .sorted(Comparator.comparing(PlayerGameStatistics::getGameType)).toList();

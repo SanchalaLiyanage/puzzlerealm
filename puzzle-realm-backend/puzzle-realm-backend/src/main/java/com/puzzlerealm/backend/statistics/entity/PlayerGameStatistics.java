@@ -7,14 +7,18 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.Immutable;
 
-/** Per-player, per-game read model. Only the statistics projector writes to it. */
+/**
+ * A player's results in one game, derived from finished rounds ({@code SOLVED} = won, {@code FAILED} = lost). It maps
+ * the {@code player_game_statistics} view, so the numbers can never drift from the rounds they summarise and no event
+ * consumer has to maintain them. Read-only.
+ */
 @Entity
-@Table(name = "player_game_statistics", uniqueConstraints = @UniqueConstraint(name = "uk_player_game_statistics", columnNames = {
-        "player_id", "game_type" }))
+@Immutable
+@Table(name = "player_game_statistics")
 public class PlayerGameStatistics {
     @Id
     private UUID id;
@@ -33,31 +37,11 @@ public class PlayerGameStatistics {
     private long totalScore;
     @Column(name = "best_score", nullable = false)
     private int bestScore;
-    @Column(name = "updated_at", nullable = false)
+    /** When the player's most recent round in this game ended. */
+    @Column(name = "updated_at")
     private Instant updatedAt;
 
     protected PlayerGameStatistics() {
-    }
-
-    public PlayerGameStatistics(UUID playerId, GameType gameType, Instant now) {
-        this.id = UUID.randomUUID();
-        this.playerId = playerId;
-        this.gameType = gameType;
-        this.updatedAt = now;
-    }
-
-    public void recordWin(int earnedScore, Instant now) {
-        gamesPlayed++;
-        gamesWon++;
-        totalScore += Math.max(0, earnedScore);
-        bestScore = Math.max(bestScore, earnedScore);
-        updatedAt = now;
-    }
-
-    public void recordLoss(Instant now) {
-        gamesPlayed++;
-        gamesLost++;
-        updatedAt = now;
     }
 
     public UUID getPlayerId() {
@@ -86,5 +70,9 @@ public class PlayerGameStatistics {
 
     public int getBestScore() {
         return bestScore;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

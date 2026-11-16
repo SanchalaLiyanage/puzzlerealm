@@ -141,7 +141,7 @@ class WordScrambleHttpFlowIT {
         String sessionId = player.body(created).get("id").asText();
         assertEquals("WORD_SCRAMBLE", player.body(created).get("gameType").asText());
         String answer = jdbc.queryForObject(
-                "select p.answer from word_scramble_puzzles p join game_rounds r on r.id=p.game_round_id where r.game_session_id = ?::uuid",
+                "select r.puzzle ->> 'answer' from game_rounds r where r.game_session_id = ?::uuid",
                 String.class, sessionId);
 
         String roundUrl = "/api/v1/word-scramble/sessions/" + sessionId + "/round";
@@ -240,7 +240,7 @@ class WordScrambleHttpFlowIT {
         String sessionId = player.body(player.post("/api/v1/game-sessions",
                 "{\"gameType\":\"WORD_SCRAMBLE\",\"difficulty\":\"HARD\"}")).get("id").asText();
         String answer = jdbc.queryForObject(
-                "select p.answer from word_scramble_puzzles p join game_rounds r on r.id=p.game_round_id where r.game_session_id = ?::uuid",
+                "select r.puzzle ->> 'answer' from game_rounds r where r.game_session_id = ?::uuid",
                 String.class, sessionId);
 
         JsonNode early = player

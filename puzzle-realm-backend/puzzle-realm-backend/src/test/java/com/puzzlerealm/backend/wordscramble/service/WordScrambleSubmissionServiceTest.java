@@ -12,8 +12,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.event.model.RecoveryOfferedEvent;
@@ -38,7 +38,7 @@ import com.puzzlerealm.backend.wordscramble.config.WordScrambleProperties;
 import com.puzzlerealm.backend.wordscramble.dto.WordScrambleRoundResponse;
 import com.puzzlerealm.backend.wordscramble.dto.WordScrambleSubmission;
 import com.puzzlerealm.backend.wordscramble.entity.WordScrambleAttempt;
-import com.puzzlerealm.backend.wordscramble.entity.WordScramblePuzzle;
+import com.puzzlerealm.backend.wordscramble.domain.WordScrambleRoundPuzzle;
 import com.puzzlerealm.backend.wordscramble.repository.WordScrambleAttemptRepository;
 import com.puzzlerealm.backend.wordscramble.repository.WordScramblePuzzleRepository;
 import java.time.Clock;
@@ -64,10 +64,10 @@ class WordScrambleSubmissionServiceTest {
     private final GameRoundRepository rounds = mock(GameRoundRepository.class);
     private final WordScramblePuzzleRepository puzzles = mock(WordScramblePuzzleRepository.class);
     private final WordScrambleAttemptRepository attempts = mock(WordScrambleAttemptRepository.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
     private final CurrentUserProvider current = mock(CurrentUserProvider.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final PlayerProfile profile = mock(PlayerProfile.class);
+    private final Player profile = mock(Player.class);
     private final List<WordScrambleAttempt> stored = new ArrayList<>();
     private final MutableClock clock = new MutableClock(START);
     private final UUID userId = UUID.randomUUID();
@@ -83,7 +83,7 @@ class WordScrambleSubmissionServiceTest {
     }
 
     private void build(int maxRecoveries) {
-        org.mockito.Mockito.reset(sessions, rounds, puzzles, attempts, profiles, current, events, profile);
+        org.mockito.Mockito.reset(sessions, rounds, puzzles, attempts, players, current, events, profile);
         stored.clear();
         clock.set(START);
         session = new GameSession(playerId, GameType.WORD_SCRAMBLE, Difficulty.EASY, START,
@@ -91,7 +91,7 @@ class WordScrambleSubmissionServiceTest {
         round = new GameRound(session.getId(), 1);
         round.activate(START, Duration.ofSeconds(120));
         when(current.userId()).thenReturn(userId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(players.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(profile.getId()).thenReturn(playerId);
         when(sessions.findByIdAndPlayerIdForUpdate(session.getId(), playerId))
                 .thenReturn(Optional.of(session));
@@ -99,7 +99,7 @@ class WordScrambleSubmissionServiceTest {
         when(rounds.findTopByGameSessionIdOrderByRoundNumberDesc(session.getId()))
                 .thenReturn(Optional.of(round));
         when(puzzles.findByGameRoundId(round.getId())).thenReturn(
-                Optional.of(new WordScramblePuzzle(round.getId(), ANSWER, "tkei", Difficulty.EASY, START)));
+                Optional.of(new WordScrambleRoundPuzzle(ANSWER, "tkei", Difficulty.EASY, START)));
         when(attempts.save(any())).thenAnswer(invocation -> {
             stored.add(invocation.getArgument(0));
             return invocation.getArgument(0);
@@ -110,7 +110,7 @@ class WordScrambleSubmissionServiceTest {
                 .thenAnswer(invocation -> List.copyOf(stored));
         var failures = new RoundFailureService(sessions, rounds, clock, events,
                 new FishRescueEligibilityService(maxRecoveries));
-        service = new WordScrambleSubmissionService(sessions, rounds, puzzles, attempts, profiles, current,
+        service = new WordScrambleSubmissionService(sessions, rounds, puzzles, attempts, players, current,
                 failures, new GameRoundCompletionService(),
                 new WordScrambleScoringService(), new WordScrambleProperties(null, null, null), events,
                 clock);

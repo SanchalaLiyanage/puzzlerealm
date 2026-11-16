@@ -11,10 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher;
 import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher.DispatchedDomainEvent;
 import com.puzzlerealm.backend.fishgame.client.FishGameApiClient;
@@ -111,9 +109,7 @@ class OceanQuestFlowIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
-    UserRepository users;
-    @Autowired
-    PlayerProfileRepository profiles;
+    PlayerRepository players;
     @Autowired
     TestClock clock;
     @Autowired
@@ -131,16 +127,15 @@ class OceanQuestFlowIT {
     void setUp() {
         alice = newPlayer("alice");
         mallory = newPlayer("mallory");
-        alicePlayer = profiles.findByUserId(alice.id()).orElseThrow().getId();
+        alicePlayer = players.findByUserId(alice.id()).orElseThrow().getId();
         when(fishApi.retrievePuzzle())
                 .thenAnswer(i -> new FishGamePuzzle(URI.create("https://fish.example/data/pic.png"), 3, 2));
     }
 
     private AuthenticatedUser newPlayer(String name) {
         String tag = "oqit_" + name + UUID.randomUUID().toString().substring(0, 8);
-        var user = users.saveAndFlush(new User(tag + "@example.test", tag, "hash", clock.instant()));
-        profiles.saveAndFlush(new PlayerProfile(user, clock.instant()));
-        return AuthenticatedUser.of(user.getId(), user.getEmail(), "hash", true, "PLAYER");
+        var player = players.saveAndFlush(new Player(tag + "@example.test", tag, "hash", clock.instant()));
+        return AuthenticatedUser.of(player.getUserId(), player.getEmail(), "hash", true, "PLAYER");
     }
 
     private MvcResult call(MockHttpServletRequestBuilder request, AuthenticatedUser as, int expectedStatus)
@@ -284,7 +279,7 @@ class OceanQuestFlowIT {
         assertEquals(170, b.at("/run/score").asInt(), "points must be granted exactly once");
         assertEquals(1, b.at("/run/finishedChallenges").asInt());
         assertEquals(1,
-                jdbc.queryForObject("select count(*) from ocean_quest_attempts where challenge_id = ?",
+                jdbc.queryForObject("select count(*) from attempts where kind = 'OCEAN_QUEST' and challenge_id = ?",
                         Integer.class, UUID.fromString(cid)));
         answer(alice, runId, cid, request, 4, 409);
     }
@@ -305,7 +300,7 @@ class OceanQuestFlowIT {
             pool.shutdownNow();
         }
         assertEquals(1,
-                jdbc.queryForObject("select count(*) from ocean_quest_attempts where challenge_id = ?",
+                jdbc.queryForObject("select count(*) from attempts where kind = 'OCEAN_QUEST' and challenge_id = ?",
                         Integer.class, UUID.fromString(cid)));
         assertEquals(170, jdbc.queryForObject("select score from ocean_quest_runs where id = ?",
                 Integer.class, UUID.fromString(runId)));
@@ -343,7 +338,7 @@ class OceanQuestFlowIT {
         answer(mallory, runId, cid, UUID.randomUUID(), 3, 404);
         call(post("/api/v1/ocean-quest/runs/{r}/abandon", runId), mallory, 404);
         assertEquals(0,
-                jdbc.queryForObject("select count(*) from ocean_quest_attempts where challenge_id = ?",
+                jdbc.queryForObject("select count(*) from attempts where kind = 'OCEAN_QUEST' and challenge_id = ?",
                         Integer.class, UUID.fromString(cid)));
     }
 
@@ -400,7 +395,7 @@ class OceanQuestFlowIT {
                 .thenThrow(new FishGameProviderException(FishGameProviderException.Category.TIMEOUT, "slow"));
         MvcResult failed = call(post("/api/v1/ocean-quest/runs/{r}/challenge", runId), alice, 503);
         assertEquals("FISH_GAME_PROVIDER_TIMEOUT", body(failed).get("code").asText());
-        assertEquals(0, jdbc.queryForObject("select count(*) from ocean_quest_challenges where run_id = ?",
+        assertEquals(0, jdbc.queryForObject("select count(*) from challenges where kind = 'OCEAN_QUEST' and run_id = ?",
                 Integer.class, UUID.fromString(runId)));
         org.mockito.Mockito.doReturn(new FishGamePuzzle(URI.create("https://fish.example/again.png"), 1, 1))
                 .when(fishApi).retrievePuzzle();
@@ -439,7 +434,7 @@ class OceanQuestFlowIT {
         assertEquals(900, stats.get("totalPoints").asInt());
 
         // Redeliver every Ocean Quest event for this player: nothing may be unlocked or announced twice.
-        int before = jdbc.queryForObject("select count(*) from ocean_quest_achievements where player_id = ?",
+        int before = jdbc.queryForObject("select count(*) from player_achievements where code in ('FIRST_CATCH','SHARP_EYE','SPEED_SPOTTER','CORAL_PIONEER','TWILIGHT_WALKER','DEEP_DIVER','FLAWLESS_DIVE') and player_id = ?",
                 Integer.class, alicePlayer);
         int announcedBefore = jdbc.queryForObject(
                 "select count(*) from domain_event_outbox where aggregate_id = ? and event_type = 'OCEAN_QUEST_ACHIEVEMENT_UNLOCKED'",
@@ -451,7 +446,7 @@ class OceanQuestFlowIT {
             projector.on(new DispatchedDomainEvent((UUID) row.get("ID"), (String) row.get("EVENT_TYPE"),
                     (String) row.get("PAYLOAD")));
         assertEquals(before,
-                jdbc.queryForObject("select count(*) from ocean_quest_achievements where player_id = ?",
+                jdbc.queryForObject("select count(*) from player_achievements where code in ('FIRST_CATCH','SHARP_EYE','SPEED_SPOTTER','CORAL_PIONEER','TWILIGHT_WALKER','DEEP_DIVER','FLAWLESS_DIVE') and player_id = ?",
                         Integer.class, alicePlayer));
         assertEquals(announcedBefore, jdbc.queryForObject(
                 "select count(*) from domain_event_outbox where aggregate_id = ? and event_type = 'OCEAN_QUEST_ACHIEVEMENT_UNLOCKED'",
@@ -464,7 +459,7 @@ class OceanQuestFlowIT {
         playPerfectMission(alice, "CORAL_FRONTIER");
         assertEquals(0, jdbc.queryForObject("select count(*) from game_sessions where player_id = ?",
                 Integer.class, alicePlayer));
-        assertEquals(0, jdbc.queryForObject("select count(*) from fish_rescue_challenges where player_id = ?",
+        assertEquals(0, jdbc.queryForObject("select count(*) from challenges where kind = 'FISH_RESCUE' and player_id = ?",
                 Integer.class, alicePlayer));
     }
 }

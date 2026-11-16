@@ -12,10 +12,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.IncorrectPasswordException;
 import com.puzzlerealm.backend.event.model.SettingsEvents.Updated;
 import com.puzzlerealm.backend.event.outbox.DomainEventOutboxService;
@@ -50,25 +48,27 @@ class SettingsServiceTest {
     private final UUID userId = UUID.randomUUID();
     private final UUID playerId = UUID.randomUUID();
     private final CurrentUserProvider current = mock(CurrentUserProvider.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
     private final PlayerSettingsRepository settings = mock(PlayerSettingsRepository.class);
-    private final UserRepository users = mock(UserRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final DomainEventOutboxService outbox = mock(DomainEventOutboxService.class);
-    private final User user = mock(User.class);
-    private final SettingsService service = new SettingsService(current, profiles, settings, users, encoder,
+    private final Player player = mock(Player.class);
+    private final SettingsService service = new SettingsService(current, players, settings, encoder,
             outbox, Clock.fixed(NOW, ZoneOffset.UTC));
 
     SettingsServiceTest() {
-        PlayerProfile profile = mock(PlayerProfile.class);
-        when(profile.getId()).thenReturn(playerId);
+        when(player.getId()).thenReturn(playerId);
+        when(player.getUserId()).thenReturn(userId);
+        when(player.getPasswordHash()).thenReturn("stored-hash");
         when(current.userId()).thenReturn(userId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(profiles.findByIdForUpdate(playerId)).thenReturn(Optional.of(profile));
-        when(settings.findById(playerId)).thenReturn(Optional.empty());
-        when(users.findById(userId)).thenReturn(Optional.of(user));
-        when(user.getId()).thenReturn(userId);
-        when(user.getPasswordHash()).thenReturn("stored-hash");
+        when(players.findByUserId(userId)).thenReturn(Optional.of(player));
+        when(players.findByIdForUpdate(playerId)).thenReturn(Optional.of(player));
+        // The settings columns exist from the moment the player does; "never saved" is a null timestamp.
+        when(settings.findById(playerId)).thenReturn(Optional.of(neverSaved()));
+    }
+
+    private PlayerSettings neverSaved() {
+        return new PlayerSettings(playerId, SettingsValues.defaults(), null);
     }
 
     private static UpdateSettingsRequest request(TextSize size, boolean reduced,
@@ -89,11 +89,11 @@ class SettingsServiceTest {
     }
 
     @Test
-    void theFirstSaveInsertsARowUnderTheProfileLockAndAnnouncesWhatChanged() {
+    void theFirstSaveUpdatesTheRowUnderThePlayerLockAndAnnouncesWhatChanged() {
         SettingsResponse response = service
                 .update(request(TextSize.LARGE, true, DifficultyPreference.HARD, false));
 
-        verify(profiles).findByIdForUpdate(playerId);
+        verify(players).findByIdForUpdate(playerId);
         ArgumentCaptor<PlayerSettings> saved = ArgumentCaptor.forClass(PlayerSettings.class);
         verify(settings).save(saved.capture());
         assertEquals(playerId, saved.getValue().getPlayerId());
@@ -153,7 +153,7 @@ class SettingsServiceTest {
 
     @Test
     void aMissingProfileIsReportedAsNotFound() {
-        when(profiles.findByUserId(userId)).thenReturn(Optional.empty());
+        when(players.findByUserId(userId)).thenReturn(Optional.empty());
         assertThrows(com.puzzlerealm.backend.common.exception.ResourceNotFoundException.class, service::get);
     }
 
@@ -165,8 +165,8 @@ class SettingsServiceTest {
 
         service.changePassword(new ChangePasswordRequest("old-password-123", "new-password-456"));
 
-        verify(user).changePasswordHash("new-hash", NOW);
-        verify(users).save(user);
+        verify(player).changePasswordHash("new-hash", NOW);
+        verify(players).save(player);
         ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
         verify(outbox).record(eq(EventTypes.PASSWORD_CHANGED), eq("User"), eq(userId), payload.capture());
         assertFalse(payload.getValue().toString().contains("password-"),
@@ -180,7 +180,7 @@ class SettingsServiceTest {
         assertThrows(IncorrectPasswordException.class, () -> service
                 .changePassword(new ChangePasswordRequest("wrong-password-1", "new-password-456")));
 
-        verify(user, never()).changePasswordHash(any(), any());
+        verify(player, never()).changePasswordHash(any(), any());
         verify(outbox, never()).record(any(), any(), any(), any());
     }
 
@@ -191,6 +191,6 @@ class SettingsServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service
                 .changePassword(new ChangePasswordRequest("same-password-123", "same-password-123")));
 
-        verify(user, never()).changePasswordHash(any(), any());
+        verify(player, never()).changePasswordHash(any(), any());
     }
 }

@@ -1,6 +1,6 @@
 package com.puzzlerealm.backend.oceanquest.service;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.oceanquest.config.OceanQuestProperties;
 import com.puzzlerealm.backend.oceanquest.domain.OceanQuestAchievement;
@@ -10,9 +10,9 @@ import com.puzzlerealm.backend.oceanquest.dto.OceanQuestDtos.HistoryEntry;
 import com.puzzlerealm.backend.oceanquest.dto.OceanQuestDtos.LeaderboardEntry;
 import com.puzzlerealm.backend.oceanquest.dto.OceanQuestDtos.MissionSummary;
 import com.puzzlerealm.backend.oceanquest.dto.OceanQuestDtos.StatsResponse;
-import com.puzzlerealm.backend.oceanquest.entity.OceanQuestAchievementUnlock;
+import com.puzzlerealm.backend.common.persistence.PlayerAchievement;
+import com.puzzlerealm.backend.common.persistence.PlayerAchievementRepository;
 import com.puzzlerealm.backend.oceanquest.entity.OceanQuestRun;
-import com.puzzlerealm.backend.oceanquest.repository.OceanQuestAchievementRepository;
 import com.puzzlerealm.backend.oceanquest.repository.OceanQuestChallengeRepository;
 import com.puzzlerealm.backend.oceanquest.repository.OceanQuestRunRepository;
 import com.puzzlerealm.backend.security.CurrentUserProvider;
@@ -32,21 +32,24 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class OceanQuestQueryService {
     private static final List<RunStatus> FINISHED = List.of(RunStatus.PASSED, RunStatus.FAILED);
+    /** This module's achievement codes; Rewards keeps its own in the same table. */
+    private static final List<String> ACHIEVEMENT_CODES = java.util.Arrays.stream(OceanQuestAchievement.values())
+            .map(Enum::name).toList();
 
     private final OceanQuestRunRepository runs;
     private final OceanQuestChallengeRepository challenges;
-    private final OceanQuestAchievementRepository achievements;
-    private final PlayerProfileRepository profiles;
+    private final PlayerAchievementRepository achievements;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
     private final OceanQuestProperties properties;
 
     public OceanQuestQueryService(OceanQuestRunRepository runs, OceanQuestChallengeRepository challenges,
-            OceanQuestAchievementRepository achievements,
-            PlayerProfileRepository profiles, CurrentUserProvider current, OceanQuestProperties properties) {
+            PlayerAchievementRepository achievements,
+            PlayerRepository players, CurrentUserProvider current, OceanQuestProperties properties) {
         this.runs = runs;
         this.challenges = challenges;
         this.achievements = achievements;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
         this.properties = properties;
     }
@@ -90,8 +93,8 @@ public class OceanQuestQueryService {
         var finished = mine.stream().filter(r -> FINISHED.contains(r.getStatus())).toList();
         long attempted = challenges.countClosedForPlayer(player);
         long solved = challenges.countSolvedForPlayer(player);
-        Map<String, OceanQuestAchievementUnlock> unlocked = achievements.findByPlayerId(player).stream()
-                .collect(Collectors.toMap(OceanQuestAchievementUnlock::getCode, Function.identity()));
+        Map<String, PlayerAchievement> unlocked = achievements.findByPlayerIdAndCodeIn(player, ACHIEVEMENT_CODES).stream()
+                .collect(Collectors.toMap(PlayerAchievement::getCode, Function.identity()));
         List<AchievementView> views = new ArrayList<>();
         for (OceanQuestAchievement a : OceanQuestAchievement.values()) {
             var u = unlocked.get(a.name());
@@ -117,7 +120,7 @@ public class OceanQuestQueryService {
     }
 
     private UUID playerId() {
-        return profiles.findByUserId(current.userId())
+        return players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found")).getId();
     }
 }

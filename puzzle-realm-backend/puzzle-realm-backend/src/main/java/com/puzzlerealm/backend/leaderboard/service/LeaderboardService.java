@@ -1,7 +1,7 @@
 package com.puzzlerealm.backend.leaderboard.service;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.leaderboard.domain.LeaderboardGame;
 import com.puzzlerealm.backend.leaderboard.domain.LeaderboardRange;
@@ -22,14 +22,14 @@ public class LeaderboardService {
     public static final int MAX_PAGE_SIZE = 50;
 
     private final LeaderboardQueryRepository board;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
     private final Clock clock;
 
-    public LeaderboardService(LeaderboardQueryRepository board, PlayerProfileRepository profiles,
+    public LeaderboardService(LeaderboardQueryRepository board, PlayerRepository players,
             CurrentUserProvider current, Clock clock) {
         this.board = board;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
         this.clock = clock;
     }
@@ -39,7 +39,7 @@ public class LeaderboardService {
     public LeaderboardResponse leaderboard(LeaderboardGame game, LeaderboardRange range, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE)
             throw new IllegalArgumentException("Invalid paging");
-        PlayerProfile me = profiles.findByUserId(current.userId())
+        Player me = players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found"));
         Instant since = range.since(clock.instant());
         long total = board.countPlayers(game, since);
@@ -50,7 +50,7 @@ public class LeaderboardService {
                         .orElse(null);
         Entry mine = board.forPlayer(game, since, me.getId()).map(r -> entry(r, me.getId()))
                 .orElseGet(() -> new Entry(null, me.getDisplayName(), me.getAvatarKey(),
-                        avatarUrl(me.getUser().getUsername(), me.getAvatarUpdatedAt()), me.getLevel(), 0,
+                        avatarUrl(me.getUsername(), me.getAvatarUpdatedAt()), me.getLevel(), 0,
                         true));
         return new LeaderboardResponse(game == null ? "OVERALL" : game.name(), range, page, size, total,
                 (int) Math.ceil(total / (double) size), entries, top, mine);

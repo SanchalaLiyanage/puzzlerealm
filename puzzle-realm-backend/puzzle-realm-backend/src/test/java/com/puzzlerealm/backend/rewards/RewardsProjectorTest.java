@@ -20,12 +20,11 @@ import com.puzzlerealm.backend.game.domain.GameType;
 import com.puzzlerealm.backend.game.entity.GameSession;
 import com.puzzlerealm.backend.game.repository.GameSessionRepository;
 import com.puzzlerealm.backend.rewards.domain.LedgerEntryType;
-import com.puzzlerealm.backend.rewards.entity.RewardLedgerEntry;
-import com.puzzlerealm.backend.rewards.repository.RewardLedgerRepository;
+import com.puzzlerealm.backend.rewards.entity.PointLedgerEntry;
+import com.puzzlerealm.backend.rewards.repository.PointLedgerRepository;
 import com.puzzlerealm.backend.rewards.service.RewardAchievementService;
 import com.puzzlerealm.backend.rewards.service.RewardsProjector;
-import com.puzzlerealm.backend.statistics.entity.ProcessedDomainEvent;
-import com.puzzlerealm.backend.statistics.repository.ProcessedDomainEventRepository;
+import com.puzzlerealm.backend.event.outbox.ConsumedEvents;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -42,28 +41,26 @@ class RewardsProjectorTest {
     private static final Instant NOW = Instant.parse("2026-06-10T12:00:00Z");
     private static final Instant EARNED = Instant.parse("2026-06-09T08:30:00Z");
     private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final ProcessedDomainEventRepository processed = mock(ProcessedDomainEventRepository.class);
-    private final RewardLedgerRepository ledger = mock(RewardLedgerRepository.class);
+    private final ConsumedEvents consumed = mock(ConsumedEvents.class);
+    private final PointLedgerRepository ledger = mock(PointLedgerRepository.class);
     private final GameSessionRepository sessions = mock(GameSessionRepository.class);
     private final RewardAchievementService achievements = mock(RewardAchievementService.class);
-    private final RewardsProjector projector = new RewardsProjector(processed, ledger, sessions, achievements,
+    private final RewardsProjector projector = new RewardsProjector(consumed, ledger, sessions, achievements,
             json, Clock.fixed(NOW, ZoneOffset.UTC));
     private final UUID playerId = UUID.randomUUID();
-    private final List<RewardLedgerEntry> saved = new ArrayList<>();
+    private final List<PointLedgerEntry> saved = new ArrayList<>();
     private final Set<UUID> seen = new HashSet<>();
 
     RewardsProjectorTest() {
-        when(processed.existsByConsumerAndEventId(any(), any()))
-                .thenAnswer(i -> seen.contains(i.<UUID>getArgument(1)));
-        when(processed.save(any())).thenAnswer(i -> {
-            ProcessedDomainEvent row = i.getArgument(0);
-            seen.add(row.getEventId());
-            return row;
-        });
+        when(consumed.isConsumed(any(), any())).thenAnswer(i -> seen.contains(i.<UUID>getArgument(1)));
+        org.mockito.Mockito.doAnswer(i -> {
+            seen.add(i.<UUID>getArgument(1));
+            return null;
+        }).when(consumed).markConsumed(any(), any(), any());
         when(ledger.existsByEventId(any()))
                 .thenAnswer(i -> saved.stream().anyMatch(e -> i.getArgument(0).equals(e.getEventId())));
         when(ledger.save(any())).thenAnswer(i -> {
-            RewardLedgerEntry e = i.getArgument(0);
+            PointLedgerEntry e = i.getArgument(0);
             saved.add(e);
             return e;
         });
@@ -86,7 +83,7 @@ class RewardsProjectorTest {
         projector.on(solved(UUID.randomUUID(), session(GameType.WORD_SCRAMBLE), 120));
 
         assertEquals(1, saved.size());
-        RewardLedgerEntry entry = saved.get(0);
+        PointLedgerEntry entry = saved.get(0);
         assertEquals(120, entry.getPoints());
         assertEquals(LedgerEntryType.EARN, entry.getType());
         assertEquals("WORD_SCRAMBLE", entry.getSource());

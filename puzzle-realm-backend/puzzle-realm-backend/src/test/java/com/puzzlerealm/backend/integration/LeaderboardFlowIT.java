@@ -11,10 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.event.model.RoundSolvedEvent;
 import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher;
 import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher.DispatchedDomainEvent;
@@ -26,9 +24,9 @@ import com.puzzlerealm.backend.game.domain.GameType;
 import com.puzzlerealm.backend.game.entity.GameSession;
 import com.puzzlerealm.backend.game.repository.GameSessionRepository;
 import com.puzzlerealm.backend.leaderboard.domain.LeaderboardGame;
-import com.puzzlerealm.backend.leaderboard.entity.ScoreAward;
-import com.puzzlerealm.backend.leaderboard.repository.ScoreAwardRepository;
-import com.puzzlerealm.backend.leaderboard.service.LeaderboardProjector;
+import com.puzzlerealm.backend.rewards.entity.PointLedgerEntry;
+import com.puzzlerealm.backend.rewards.repository.PointLedgerRepository;
+import com.puzzlerealm.backend.rewards.service.RewardsProjector;
 import com.puzzlerealm.backend.security.AuthenticatedUser;
 import java.net.URI;
 import java.time.Clock;
@@ -115,15 +113,13 @@ class LeaderboardFlowIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
-    UserRepository users;
+    PlayerRepository players;
     @Autowired
-    PlayerProfileRepository profiles;
-    @Autowired
-    ScoreAwardRepository awards;
+    PointLedgerRepository ledger;
     @Autowired
     GameSessionRepository sessions;
     @Autowired
-    LeaderboardProjector projector;
+    RewardsProjector projector;
     @Autowired
     DomainEventDispatcher dispatcher;
     @Autowired
@@ -147,19 +143,18 @@ class LeaderboardFlowIT {
 
     private AuthenticatedUser newPlayer(String name) {
         String tag = "lbit_" + name + UUID.randomUUID().toString().substring(0, 8);
-        var user = users.saveAndFlush(new User(tag + "@example.test", tag, "hash", NOW));
-        var profile = new PlayerProfile(user, NOW);
-        profile.updateIdentity("Hero " + name + tag.substring(tag.length() - 6), "coral", NOW);
-        profiles.saveAndFlush(profile);
-        return AuthenticatedUser.of(user.getId(), user.getEmail(), "hash", true, "PLAYER");
+        var player = new Player(tag + "@example.test", tag, "hash", NOW);
+        player.updateIdentity("Hero " + name + tag.substring(tag.length() - 6), "coral", NOW);
+        players.saveAndFlush(player);
+        return AuthenticatedUser.of(player.getUserId(), player.getEmail(), "hash", true, "PLAYER");
     }
 
     private UUID playerId(AuthenticatedUser as) {
-        return profiles.findByUserId(as.id()).orElseThrow().getId();
+        return players.findByUserId(as.id()).orElseThrow().getId();
     }
 
     private void award(UUID player, LeaderboardGame game, int points, Instant at) {
-        awards.saveAndFlush(new ScoreAward(UUID.randomUUID(), player, game, points, at));
+        ledger.saveAndFlush(PointLedgerEntry.earned(UUID.randomUUID(), player, game.name(), points, at));
     }
 
     private MvcResult call(MockHttpServletRequestBuilder request, AuthenticatedUser as, int expectedStatus)
@@ -183,7 +178,7 @@ class LeaderboardFlowIT {
     }
 
     private String name(AuthenticatedUser as) {
-        return profiles.findByUserId(as.id()).orElseThrow().getDisplayName();
+        return players.findByUserId(as.id()).orElseThrow().getDisplayName();
     }
 
     @Test
@@ -228,7 +223,7 @@ class LeaderboardFlowIT {
     }
 
     @Test
-    void timeFiltersUseTheScoreAwardTimestamp() throws Exception {
+    void timeFiltersUseTheTimeThePointsWereEarned() throws Exception {
         award(aliceId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2030-01-01T00:00:00Z")); // today (inclusive lower bound)
         award(bobId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2029-12-31T10:00:00Z")); // Monday: this week, last month
         award(carolId, LeaderboardGame.CODEBREAK, 100, Instant.parse("2029-12-30T23:59:59Z")); // Sunday: previous week
@@ -298,7 +293,7 @@ class LeaderboardFlowIT {
         JsonNode codebreak = board(alice, "game=CODEBREAK&range=DAILY");
         assertEquals(275, codebreak.at("/me/totalPoints").asInt(), "a redelivery must not add points again");
         assertEquals(1, codebreak.at("/me/rank").asInt());
-        assertEquals(1, jdbc.queryForObject("select count(*) from score_awards where event_id = ?",
+        assertEquals(1, jdbc.queryForObject("select count(*) from point_ledger where event_id = ?",
                 Integer.class, outboxId));
     }
 

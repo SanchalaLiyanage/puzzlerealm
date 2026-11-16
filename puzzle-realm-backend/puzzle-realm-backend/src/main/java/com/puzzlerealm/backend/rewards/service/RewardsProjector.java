@@ -6,10 +6,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher.DispatchedDomainEvent;
 import com.puzzlerealm.backend.event.outbox.EventTypes;
 import com.puzzlerealm.backend.game.repository.GameSessionRepository;
-import com.puzzlerealm.backend.rewards.entity.RewardLedgerEntry;
-import com.puzzlerealm.backend.rewards.repository.RewardLedgerRepository;
-import com.puzzlerealm.backend.statistics.entity.ProcessedDomainEvent;
-import com.puzzlerealm.backend.statistics.repository.ProcessedDomainEventRepository;
+import com.puzzlerealm.backend.rewards.entity.PointLedgerEntry;
+import com.puzzlerealm.backend.rewards.repository.PointLedgerRepository;
+import com.puzzlerealm.backend.event.outbox.ConsumedEvents;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -30,17 +29,17 @@ public class RewardsProjector {
     static final String CONSUMER = "rewards";
     private static final Logger log = LoggerFactory.getLogger(RewardsProjector.class);
 
-    private final ProcessedDomainEventRepository processed;
-    private final RewardLedgerRepository ledger;
+    private final ConsumedEvents consumed;
+    private final PointLedgerRepository ledger;
     private final GameSessionRepository sessions;
     private final RewardAchievementService achievements;
     private final ObjectMapper json;
     private final Clock clock;
 
-    public RewardsProjector(ProcessedDomainEventRepository processed, RewardLedgerRepository ledger,
+    public RewardsProjector(ConsumedEvents consumed, PointLedgerRepository ledger,
             GameSessionRepository sessions,
             RewardAchievementService achievements, ObjectMapper json, Clock clock) {
-        this.processed = processed;
+        this.consumed = consumed;
         this.ledger = ledger;
         this.sessions = sessions;
         this.achievements = achievements;
@@ -55,7 +54,7 @@ public class RewardsProjector {
         boolean ocean = EventTypes.OCEAN_QUEST_CHALLENGE_SOLVED.equals(event.eventType());
         if (!round && !ocean)
             return;
-        if (processed.existsByConsumerAndEventId(CONSUMER, event.eventId())
+        if (consumed.isConsumed(CONSUMER, event.eventId())
                 || ledger.existsByEventId(event.eventId())) {
             log.info("rewards_event_skipped reason=already_processed eventId={}", event.eventId());
             return;
@@ -71,10 +70,10 @@ public class RewardsProjector {
             log.info("rewards_event_skipped reason=no_points eventId={}", event.eventId());
         } else {
             ledger.save(
-                    RewardLedgerEntry.earned(event.eventId(), playerId, source, points, occurredAt(payload)));
+                    PointLedgerEntry.earned(event.eventId(), playerId, source, points, occurredAt(payload)));
             achievements.evaluate(playerId);
         }
-        processed.save(new ProcessedDomainEvent(CONSUMER, event.eventId(), clock.instant()));
+        consumed.markConsumed(CONSUMER, event.eventId(), clock.instant());
     }
 
     private Instant occurredAt(JsonNode payload) {

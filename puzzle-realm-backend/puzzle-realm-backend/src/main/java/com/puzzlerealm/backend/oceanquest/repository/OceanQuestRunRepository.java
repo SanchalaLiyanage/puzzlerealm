@@ -38,7 +38,7 @@ public interface OceanQuestRunRepository extends JpaRepository<OceanQuestRun, UU
     List<OceanQuestRun> findByPlayerId(UUID playerId);
 
     @Query("select new com.puzzlerealm.backend.oceanquest.repository.OceanQuestRunRepository$LeaderboardRow(p.displayName, max(r.score)) "
-            + "from OceanQuestRun r, PlayerProfile p where p.id = r.playerId and r.missionCode = :mission and r.status in :finished "
+            + "from OceanQuestRun r, Player p where p.id = r.playerId and r.missionCode = :mission and r.status in :finished "
             + "group by p.id, p.displayName order by max(r.score) desc, p.displayName asc")
     List<LeaderboardRow> leaderboard(@Param("mission") String mission,
             @Param("finished") List<RunStatus> finished, Pageable page);

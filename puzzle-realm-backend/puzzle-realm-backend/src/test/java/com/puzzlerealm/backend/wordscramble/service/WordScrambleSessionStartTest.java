@@ -27,7 +27,7 @@ import com.puzzlerealm.backend.game.service.RoundFailureService;
 import com.puzzlerealm.backend.wordscramble.config.WordScrambleProperties;
 import com.puzzlerealm.backend.wordscramble.domain.WordDictionary;
 import com.puzzlerealm.backend.wordscramble.domain.WordScramblePuzzleGenerator;
-import com.puzzlerealm.backend.wordscramble.entity.WordScramblePuzzle;
+import com.puzzlerealm.backend.wordscramble.domain.WordScrambleRoundPuzzle;
 import com.puzzlerealm.backend.wordscramble.repository.WordScramblePuzzleRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -103,9 +103,10 @@ class WordScrambleSessionStartTest {
     void startPersistsOneScrambledPuzzleAndPublishesStartedAndActivatedEvents() {
         engine().start(new StartGameRequest(GameType.WORD_SCRAMBLE, Difficulty.HARD));
 
-        ArgumentCaptor<WordScramblePuzzle> puzzle = ArgumentCaptor.forClass(WordScramblePuzzle.class);
-        verify(puzzles).save(puzzle.capture());
-        assertEquals(createdRound[0].getId(), puzzle.getValue().getGameRoundId());
+        ArgumentCaptor<java.util.UUID> roundId = ArgumentCaptor.forClass(java.util.UUID.class);
+        ArgumentCaptor<WordScrambleRoundPuzzle> puzzle = ArgumentCaptor.forClass(WordScrambleRoundPuzzle.class);
+        verify(puzzles).save(roundId.capture(), puzzle.capture());
+        assertEquals(createdRound[0].getId(), roundId.getValue());
         assertNotEquals(puzzle.getValue().getAnswer(), puzzle.getValue().getScrambledLetters());
         assertTrue(
                 puzzle.getValue().getAnswer().length() >= 7 && puzzle.getValue().getAnswer().length() <= 9);

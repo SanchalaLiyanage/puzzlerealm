@@ -13,8 +13,7 @@ class FishRescueChallengeTest {
     @Test
     void persistsChallengeStateInMemory() {
         Instant now = Instant.EPOCH;
-        User user = new User("player", "player@example.test", "encoded", now);
-        PlayerProfile player = new PlayerProfile(user, now);
+        Player player = new Player("player", "player@example.test", "encoded", now);
         GameSession session = new GameSession(player.getId(), GameType.CODEBREAK, Difficulty.EASY, now,
                 now.plusSeconds(60));
         GameRound round = new GameRound(session.getId(), 1);
@@ -33,8 +32,7 @@ class FishRescueChallengeTest {
     @Test
     void rejectsInvalidCountsAndExpiry() {
         Instant now = Instant.EPOCH;
-        User user = new User("player", "player@example.test", "encoded", now);
-        PlayerProfile player = new PlayerProfile(user, now);
+        Player player = new Player("player", "player@example.test", "encoded", now);
         GameSession session = new GameSession(player.getId(), GameType.CODEBREAK, Difficulty.EASY, now,
                 now.plusSeconds(60));
         GameRound round = new GameRound(session.getId(), 1);

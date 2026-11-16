@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.codebreak.dto.CodebreakGuessRequest;
 import com.puzzlerealm.backend.codebreak.entity.CodebreakGuess;
-import com.puzzlerealm.backend.codebreak.entity.CodebreakPuzzle;
+import com.puzzlerealm.backend.codebreak.domain.CodebreakPuzzle;
 import com.puzzlerealm.backend.codebreak.repository.CodebreakGuessRepository;
 import com.puzzlerealm.backend.codebreak.repository.CodebreakPuzzleRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
@@ -39,11 +39,11 @@ class CodebreakGuessServiceTest {
     private final GameRoundRepository rounds = mock(GameRoundRepository.class);
     private final CodebreakPuzzleRepository puzzles = mock(CodebreakPuzzleRepository.class);
     private final CodebreakGuessRepository guesses = mock(CodebreakGuessRepository.class);
-    private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
     private final CurrentUserProvider current = mock(CurrentUserProvider.class);
     private final RoundFailureService failures = mock(RoundFailureService.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final PlayerProfile profile = mock(PlayerProfile.class);
+    private final Player profile = mock(Player.class);
     private GameSession session;
     private GameRound round;
     private CodebreakGuessService service;
@@ -55,17 +55,17 @@ class CodebreakGuessServiceTest {
         round.activate(NOW, roundDuration);
         when(current.userId()).thenReturn(userId);
         when(profile.getId()).thenReturn(playerId);
-        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(players.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(sessions.findByIdAndPlayerIdForUpdate(session.getId(), playerId))
                 .thenReturn(Optional.of(session));
         when(sessions.findByIdAndPlayerId(session.getId(), playerId)).thenReturn(Optional.of(session));
         when(rounds.findTopByGameSessionIdOrderByRoundNumberDesc(session.getId()))
                 .thenReturn(Optional.of(round));
         when(puzzles.findByGameRoundId(round.getId()))
-                .thenReturn(Optional.of(new CodebreakPuzzle(round.getId(),
+                .thenReturn(Optional.of(new CodebreakPuzzle(
                         SECRET.substring(0, difficulty == Difficulty.EASY ? 3 : 4), NOW)));
         when(guesses.save(any(CodebreakGuess.class))).thenAnswer(i -> i.getArgument(0));
-        service = new CodebreakGuessService(sessions, rounds, puzzles, guesses, profiles, current, failures,
+        service = new CodebreakGuessService(sessions, rounds, puzzles, guesses, players, current, failures,
                 clock, new CodebreakScoringService(), new DifficultyRuleBook(), events);
     }
 
@@ -103,7 +103,7 @@ class CodebreakGuessServiceTest {
     void duplicateRequestIdReturnsStoredResultWithoutConsumingAnotherAttempt() {
         arrange(Difficulty.MEDIUM, Duration.ofMinutes(2));
         var request = guess("0132");
-        var stored = new CodebreakGuess(round, request.requestId(), "0132", 2, 2, 1, NOW);
+        var stored = new CodebreakGuess(round, request.requestId(), "0132", 2, 2, 1, false, NOW);
         when(guesses.findByRoundIdAndRequestId(round.getId(), request.requestId()))
                 .thenReturn(Optional.of(stored));
         var response = service.submit(session.getId(), request);
@@ -137,7 +137,7 @@ class CodebreakGuessServiceTest {
     void guessAfterAttemptLimitIsRejected() {
         arrange(Difficulty.HARD, Duration.ofMinutes(1));
         when(puzzles.findByGameRoundId(round.getId()))
-                .thenReturn(Optional.of(new CodebreakPuzzle(round.getId(), "01234", NOW)));
+                .thenReturn(Optional.of(new CodebreakPuzzle("01234", NOW)));
         for (int i = 0; i < 6; i++)
             round.recordAttempt();
         assertThrows(InvalidGameStateException.class, () -> service.submit(session.getId(), guess("56789")));

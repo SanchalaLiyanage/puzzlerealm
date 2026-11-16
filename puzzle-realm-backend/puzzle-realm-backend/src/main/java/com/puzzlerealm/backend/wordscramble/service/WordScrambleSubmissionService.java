@@ -1,6 +1,6 @@
 package com.puzzlerealm.backend.wordscramble.service;
 
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.common.exception.ResourceNotFoundException;
 import com.puzzlerealm.backend.event.model.RoundSolvedEvent;
@@ -23,7 +23,7 @@ import com.puzzlerealm.backend.wordscramble.dto.WordScrambleRoundResponse;
 import com.puzzlerealm.backend.wordscramble.dto.WordScrambleSubmission;
 import com.puzzlerealm.backend.wordscramble.dto.WordScrambleSubmissionResult;
 import com.puzzlerealm.backend.wordscramble.entity.WordScrambleAttempt;
-import com.puzzlerealm.backend.wordscramble.entity.WordScramblePuzzle;
+import com.puzzlerealm.backend.wordscramble.domain.WordScrambleRoundPuzzle;
 import com.puzzlerealm.backend.wordscramble.repository.WordScrambleAttemptRepository;
 import com.puzzlerealm.backend.wordscramble.repository.WordScramblePuzzleRepository;
 import java.time.Clock;
@@ -46,7 +46,7 @@ public class WordScrambleSubmissionService {
     private final GameRoundRepository rounds;
     private final WordScramblePuzzleRepository puzzles;
     private final WordScrambleAttemptRepository attempts;
-    private final PlayerProfileRepository profiles;
+    private final PlayerRepository players;
     private final CurrentUserProvider current;
     private final RoundFailureService failures;
     private final GameRoundCompletionService completion;
@@ -57,7 +57,7 @@ public class WordScrambleSubmissionService {
 
     public WordScrambleSubmissionService(GameSessionRepository sessions, GameRoundRepository rounds,
             WordScramblePuzzleRepository puzzles,
-            WordScrambleAttemptRepository attempts, PlayerProfileRepository profiles,
+            WordScrambleAttemptRepository attempts, PlayerRepository players,
             CurrentUserProvider current,
             RoundFailureService failures, GameRoundCompletionService completion,
             WordScrambleScoringService scoring,
@@ -66,7 +66,7 @@ public class WordScrambleSubmissionService {
         this.rounds = rounds;
         this.puzzles = puzzles;
         this.attempts = attempts;
-        this.profiles = profiles;
+        this.players = players;
         this.current = current;
         this.failures = failures;
         this.completion = completion;
@@ -106,7 +106,7 @@ public class WordScrambleSubmissionService {
         if (session.getStatus() != GameSessionStatus.ACTIVE || round.getStatus() != GameRoundStatus.ACTIVE)
             throw new InvalidGameStateException("Round is not active");
 
-        WordScramblePuzzle puzzle = puzzle(round);
+        WordScrambleRoundPuzzle puzzle = puzzle(round);
         String answer = letters(request.answer());
         if (answer.length() != puzzle.getAnswer().length())
             throw new IllegalArgumentException(
@@ -127,7 +127,7 @@ public class WordScrambleSubmissionService {
                     round.getDeadlineAt(), now);
             round.recordScore(score.baseScore(), score.attemptBonus(), score.timeBonus());
             session.awardScore(score.total());
-            profiles.findByUserId(current.userId()).ifPresent(p -> p.awardExperience(score.total(), now));
+            players.findByUserId(current.userId()).ifPresent(p -> p.awardExperience(score.total(), now));
             completion.complete(session, round, now);
             events.publishEvent(new RoundSolvedEvent(UUID.randomUUID(), session.getId(), round.getId(),
                     playerId, score.total(), now));
@@ -141,7 +141,7 @@ public class WordScrambleSubmissionService {
     public WordScrambleRoundResponse currentRound(UUID sessionId) {
         GameSession session = owned(sessionId);
         GameRound round = currentRound(session);
-        WordScramblePuzzle puzzle = puzzle(round);
+        WordScrambleRoundPuzzle puzzle = puzzle(round);
         int max = maxAttempts(session, round);
         boolean playable = round.getStatus() == GameRoundStatus.ACTIVE
                 || (round.getStatus() == GameRoundStatus.EXPIRED
@@ -216,13 +216,13 @@ public class WordScrambleSubmissionService {
             throw new InvalidGameStateException("Session is not a Word Scramble game");
     }
 
-    private WordScramblePuzzle puzzle(GameRound round) {
+    private WordScrambleRoundPuzzle puzzle(GameRound round) {
         return puzzles.findByGameRoundId(round.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Word Scramble puzzle was not found"));
     }
 
     private UUID playerId() {
-        return profiles.findByUserId(current.userId())
+        return players.findByUserId(current.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player profile was not found")).getId();
     }
 

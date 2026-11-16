@@ -8,10 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
-import com.puzzlerealm.backend.auth.entity.PlayerProfile;
-import com.puzzlerealm.backend.auth.entity.User;
-import com.puzzlerealm.backend.auth.repository.PlayerProfileRepository;
-import com.puzzlerealm.backend.auth.repository.UserRepository;
+import com.puzzlerealm.backend.auth.entity.Player;
+import com.puzzlerealm.backend.auth.repository.PlayerRepository;
 import com.puzzlerealm.backend.common.exception.InvalidGameStateException;
 import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher;
 import com.puzzlerealm.backend.event.outbox.DomainEventDispatcher.DispatchedDomainEvent;
@@ -83,9 +81,7 @@ class WordScrambleLifecycleIT {
     @Autowired
     ApplicationEventPublisher publisher;
     @Autowired
-    UserRepository users;
-    @Autowired
-    PlayerProfileRepository profiles;
+    PlayerRepository players;
     @Autowired
     JdbcTemplate jdbc;
     @MockBean
@@ -97,11 +93,10 @@ class WordScrambleLifecycleIT {
     @BeforeEach
     void signIn() {
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        User user = users.save(new User("it_" + suffix + "@example.test", "it_" + suffix,
+        Player player = players.save(new Player("it_" + suffix + "@example.test", "it_" + suffix,
                 "$2a$10$notARealHashNotARealHashNotARealHashNotARealHashNotARea", Instant.now()));
-        PlayerProfile profile = profiles.save(new PlayerProfile(user, Instant.now()));
-        userId = user.getId();
-        playerId = profile.getId();
+        userId = player.getUserId();
+        playerId = player.getId();
         authenticate();
     }
 
@@ -174,13 +169,13 @@ class WordScrambleLifecycleIT {
         assertEquals(7, outcomes.stream().filter(o -> o instanceof InvalidGameStateException).count(),
                 outcomes.toString());
         assertEquals(1L, jdbc.queryForObject(
-                "select count(*) from word_scramble_attempts a join game_rounds r on r.id=a.round_id where r.game_session_id = ?",
+                "select count(*) from attempts a join game_rounds r on r.id=a.round_id where a.kind = 'WORD_SCRAMBLE' and r.game_session_id = ?",
                 Long.class, sessionId));
         assertEquals(1L, outboxCount(sessionId, "ROUND_SOLVED"));
         assertEquals(games.get(sessionId).score(), jdbc.queryForObject(
                 "select earned_score from game_rounds where game_session_id = ?", Integer.class, sessionId));
         assertEquals(games.get(sessionId).score(),
-                (int) profiles.findById(playerId).orElseThrow().getExperiencePoints());
+                (int) players.findById(playerId).orElseThrow().getExperiencePoints());
     }
 
     @Test
@@ -217,7 +212,7 @@ class WordScrambleLifecycleIT {
         assertEquals(1L, outboxCount(sessionId, "ROUND_EXPIRED"));
         assertEquals(1L, outboxCount(sessionId, "RECOVERY_OFFERED"));
         assertEquals(0L, jdbc.queryForObject(
-                "select count(*) from word_scramble_attempts a join game_rounds r on r.id=a.round_id where r.game_session_id = ?",
+                "select count(*) from attempts a join game_rounds r on r.id=a.round_id where a.kind = 'WORD_SCRAMBLE' and r.game_session_id = ?",
                 Long.class, sessionId));
         assertNull(wordScramble.currentRound(sessionId).revealedAnswer());
     }
@@ -241,7 +236,7 @@ class WordScrambleLifecycleIT {
                 .thenReturn(new FishGamePuzzle(URI.create("https://example.test/fish.png"), 3, 2));
         var challenge = fishRescue.start(new Start(sessionId));
         int expected = jdbc.queryForObject(
-                "select expected_fish_count from fish_rescue_challenges where id = ?", Integer.class,
+                "select expected_fish_count from challenges where id = ?", Integer.class,
                 challenge.challengeId());
         var granted = fishRescue.answer(challenge.challengeId(), new Answer(UUID.randomUUID(), expected));
         assertTrue(granted.recoveryGranted());
@@ -274,7 +269,7 @@ class WordScrambleLifecycleIT {
                 .thenReturn(new FishGamePuzzle(URI.create("https://example.test/fish.png"), 3, 2));
         var challenge = fishRescue.start(new Start(sessionId));
         int expected = jdbc.queryForObject(
-                "select expected_fish_count from fish_rescue_challenges where id = ?", Integer.class,
+                "select expected_fish_count from challenges where id = ?", Integer.class,
                 challenge.challengeId());
 
         var result = fishRescue.answer(challenge.challengeId(), new Answer(UUID.randomUUID(), expected + 1));
@@ -299,9 +294,13 @@ class WordScrambleLifecycleIT {
 
         assertThrows(FishGameProviderException.class, () -> fishRescue.start(new Start(sessionId)));
         assertEquals(GameSessionStatus.RECOVERY_PENDING, games.get(sessionId).status());
-        assertEquals(0L,
-                jdbc.queryForObject("select count(*) from fish_rescue_challenges where game_session_id = ?",
-                        Long.class, sessionId));
+        // A failed provider call leaves a retryable reservation, never an issued challenge.
+        assertEquals(0L, jdbc.queryForObject(
+                "select count(*) from challenges where game_session_id = ? and status not in ('RESERVED','PROVIDER_FAILED')",
+                Long.class, sessionId));
+        assertEquals(1L, jdbc.queryForObject(
+                "select count(*) from challenges where game_session_id = ? and status = 'PROVIDER_FAILED'",
+                Long.class, sessionId));
 
         org.mockito.Mockito.doReturn(new FishGamePuzzle(URI.create("https://example.test/fish.png"), 2, 1))
                 .when(fishApi).retrievePuzzle();
@@ -327,7 +326,7 @@ class WordScrambleLifecycleIT {
 
     private String answerOf(UUID sessionId) {
         return jdbc.queryForObject(
-                "select p.answer from word_scramble_puzzles p join game_rounds r on r.id = p.game_round_id where r.game_session_id = ?",
+                "select r.puzzle ->> 'answer' from game_rounds r where r.game_session_id = ?",
                 String.class, sessionId);
     }
 

@@ -24,6 +24,9 @@ public class LeaderboardQueryRepository {
             Instant avatarUpdatedAt, int level, long totalPoints) {
     }
 
+    private static final String BOARD_SOURCES = java.util.Arrays.stream(LeaderboardGame.values())
+            .map(g -> "'" + g.name() + "'").collect(java.util.stream.Collectors.joining(","));
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public LeaderboardQueryRepository(NamedParameterJdbcTemplate jdbc) {
@@ -46,26 +49,27 @@ public class LeaderboardQueryRepository {
 
     public long countPlayers(LeaderboardGame game, Instant since) {
         Long count = jdbc.queryForObject(
-                "SELECT COUNT(DISTINCT a.player_id) FROM score_awards a WHERE " + where(game, since),
+                "SELECT COUNT(DISTINCT a.player_id) FROM point_ledger a WHERE " + where(game, since),
                 params(game, since), Long.class);
         return count == null ? 0 : count;
     }
 
     private static String ranked(LeaderboardGame game, Instant since) {
-        return "WITH totals AS (SELECT a.player_id, SUM(a.points) AS total_points, MAX(a.awarded_at) AS last_awarded_at FROM score_awards a WHERE "
+        return "WITH totals AS (SELECT a.player_id, SUM(a.points) AS total_points, MAX(a.occurred_at) AS last_awarded_at FROM point_ledger a WHERE "
                 + where(game, since)
                 + " GROUP BY a.player_id), board AS (SELECT ROW_NUMBER() OVER (ORDER BY t.total_points DESC, t.last_awarded_at ASC, t.player_id ASC) AS board_rank,"
-                + " t.player_id, p.display_name, p.avatar_key, p.avatar_updated_at, u.username, p.level, t.total_points FROM totals t JOIN player_profiles p ON p.id = t.player_id JOIN users u ON u.id = p.user_id)";
+                + " t.player_id, p.display_name, p.avatar_key, p.avatar_updated_at, p.username, p.level, t.total_points FROM totals t JOIN players p ON p.id = t.player_id)";
     }
 
     private static String where(LeaderboardGame game, Instant since) {
-        // Players who opted out in Settings never appear on any board (a settings row exists only once they saved a preference).
-        StringBuilder sql = new StringBuilder(
-                "NOT EXISTS (SELECT 1 FROM player_settings s WHERE s.player_id = a.player_id AND s.show_on_leaderboard = FALSE)");
+        // Boards rank EARN entries of the games that award leaderboard points (Fish Rescue grants recovery time, not points).
+        // Players who opted out in Settings never appear on any board; the partial index on players makes that anti-join cheap.
+        StringBuilder sql = new StringBuilder("a.entry_type = 'EARN' AND a.source IN (" + BOARD_SOURCES + ")"
+                + " AND NOT EXISTS (SELECT 1 FROM players s WHERE s.id = a.player_id AND s.show_on_leaderboard = FALSE)");
         if (game != null)
-            sql.append(" AND a.game_type = :game");
+            sql.append(" AND a.source = :game");
         if (since != null)
-            sql.append(" AND a.awarded_at >= :since");
+            sql.append(" AND a.occurred_at >= :since");
         return sql.toString();
     }
 
