@@ -65,7 +65,7 @@ public class FishRescueChallengeService {
         this.clock = clock;
     }
 
-    /** Deliberately non-transactional: the provider call must never share a database transaction. */
+    //Deliberately non-transactional: the provider call must never share a database transaction. 
     public Challenge start(Start request) {
         if (request == null || request.gameSessionId() == null)
             throw new IllegalArgumentException("Invalid Fish Rescue start request");
